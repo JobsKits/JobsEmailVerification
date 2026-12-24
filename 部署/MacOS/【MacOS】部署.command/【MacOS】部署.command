@@ -59,10 +59,19 @@ initialize_runtime() {
     export JEV_SCRIPT_DIR="$SCRIPT_DIR"
     export JEV_HOME="${JEV_HOME:-$HOME/Library/Application Support/JobsEmailVerification}"
     local operation='' v candidate
+    if (( $# == 0 )); then operation=wizard; fi
     umask 077
     for v in "$@"; do
-        case "$v" in --prepare) operation=prepare ;; --check|--help|--plan) operation=review;break ;; esac
+        case "$v" in --wizard) operation=wizard ;; --prepare) operation=prepare ;; --check|--help|--plan) operation=review;break ;; esac
     done
+    if [[ "$operation" == wizard && "${JEV_INTRO:-}" != 1 ]]; then operation=review; fi
+    if [[ "$operation" == wizard && -n "${JEV_NODE:-}" ]]; then
+        while ! "$JEV_NODE" -e 'process.exit(Number(process.versions.node.split(".")[0])<24?1:0)' >/dev/null 2>&1; do
+            printf 'JEV_NODE 不可用，请输入 Node.js 24+ 可执行文件路径，回车自动检测，Ctrl+C 取消。'
+            IFS= read -r JEV_NODE || exit 130
+            [[ -n "$JEV_NODE" ]] || break
+        done
+    fi
     if [[ -n "${JEV_NODE:-}" ]]; then
         NODE="$JEV_NODE"
     else
@@ -72,6 +81,14 @@ initialize_runtime() {
                 break
             fi
         done
+    fi
+    if [[ "$operation" == wizard && ( -z "$NODE" || ! -x "$NODE" ) ]]; then
+        [[ "$JEV_HOME" == /* && ! -L "$JEV_HOME" ]] || exit 1
+        while ! (prepare_node_runtime); do
+            printf 'Node.js 未就绪，请检查网络、下载工具与私有目录，修复后回车重试，Ctrl+C 取消。'
+            IFS= read -r v || exit 130
+        done
+        NODE="$JEV_HOME/Runtime/bin/node"
     fi
     if [[ -z "$NODE" && "$operation" == prepare ]]; then
         [[ "$JEV_HOME" == /* && ! -L "$JEV_HOME" ]] || exit 1
@@ -85,6 +102,7 @@ project_control() {
     cat <<'__JEV_MODULE__'
 // JobsEmailVerification · 仅与本项目随包交付，按目标准备、探测、发布和恢复。
 import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import net from 'node:net';
@@ -102,21 +120,21 @@ const {existsSync: exists, readFileSync: read, lstatSync: stat} = fs;
 const root = fs.realpathSync(join(env.JEV_SCRIPT_DIR, '../../..'));
 const entry = '代码/项目代码/后端/Server/main.mjs';
 const cf = '部署/Cloudflare';
-const commands = ['check','plan','doctor','prepare','deploy','serve','status','stop','backup','restore','rollback','reset','undeploy','help'];
+const commands = ['wizard','menu','check','plan','doctor','prepare','deploy','serve','status','stop','backup','restore','rollback','reset','undeploy','help'];
 const tty = process.stdin.isTTY && process.stdout.isTTY;
 const color = Boolean(tty && !('NO_COLOR' in env) && env.TERM !== 'dumb' && (env.TERM || process.platform === 'win32') && env.PLAIN_OUTPUT !== '1');
 const paint = (n, s) => color ? '\x1b['+ n +'m'+s+'\x1b[0m' : s;
 const windows = process.platform === 'win32';
 const base = windows ? env.LOCALAPPDATA : process.platform === 'darwin' ? join(os.homedir(),'Library','Application Support') : env.XDG_DATA_HOME || join(os.homedir(),'.local/share');
 const home = env.JEV_HOME || join(base || os.homedir(),'JobsEmailVerification');
-const configuration = env.JEV_CONFIG;
+let configuration = env.JEV_CONFIG;
 const text = file => read(file,'utf8').replace(/^\uFEFF/,'');
 const digest = raw => createHash('sha256').update(raw).digest('hex');
 const phaseId = randomUUID();
 let logFile, spinner, active, closed, owner, configId, config, state, receipt, audit, target, task, nonInteractive;
 const name = env.JEV_WORKER_NAME || 'jobs-email-verification';
 const dbName = env.JEV_DB_NAME || name;
-const account = env.CLOUDFLARE_ACCOUNT_ID;
+let account = env.CLOUDFLARE_ACCOUNT_ID;
 const apiPath = '/workers/scripts/'+name;
 const required = (valid, message) => { if (!valid) throw new Error(message) };
 const ordinal = d => new Date(d).toISOString().replace(/[.:]/g,'-');
@@ -178,7 +196,7 @@ function persist(changes) {
   audit={...audit,...changes,updated:new Date().toISOString()};
   atomic(receipt,audit);
 }
-function parse() {
+async function parse() {
   let action;
   const args=process.argv.slice(2);
   while(args.length) {
@@ -188,8 +206,16 @@ function parse() {
     else if (commands.includes(arg.slice(2)) && arg.startsWith('--') && !action) action=arg.slice(2);
     else throw new Error('操作冲突或参数无效，见 --help');
   }
-  target ||= 'cloud';
-  task=action||'menu';
+  task=action||'wizard';
+  if(!target && !configuration && tty && ['undeploy','reset'].includes(task)){
+    const saved=t=>exists(join(home,t,env.JEV_INSTANCE||'default','instance.json'));
+    if (saved('cloud') && saved('server')) {
+      const {repeat,question}=await import(pathToFileURL(join(root,'部署/配置/wizard.mjs')));
+      await repeat(requireSelector,question,message);
+      target=choose('选择要维护的实例',['自托管 Node.js + SQLite','Cloudflare Workers + D1'])===0?'server':'cloud';
+    } else target=saved('cloud')?'cloud':'server';
+  }
+  target ||= task==='wizard'?'server':'cloud';
   required(!nonInteractive || ['deploy','prepare','doctor','backup','status'].includes(task),'此操作不接受 --yes');
   required(!['serve','stop','restore'].includes(task) || target==='server','此操作需要 --target server');
 }
@@ -200,8 +226,12 @@ async function prompt(question) {
 }
 async function confirm(subject) {
   while(await prompt(subject+'。输入全大写 YES 继续，Ctrl+C 取消')!=='YES') {
-    choose('未确认，按 Esc 取消',['重新输入']);
+    message('没有确认。请按提示重新输入，Ctrl+C 可取消。',33);
   }
+}
+function requireSelector() {
+  const probe=spawnSync('fzf',['--version'],{encoding:'utf8',timeout:5000});
+  required(probe.status===0,'需要 fzf 进行安全选择，请在本机安装 fzf 后重试');
 }
 function choose(title,items) {
   required(tty,'请选择带参数的终端入口');
@@ -226,6 +256,8 @@ function sourceChecks() {
   required(!env.JEV_INSTANCE || /^[a-zA-Z0-9][\w-]{0,48}$/.test(env.JEV_INSTANCE),'JEV_INSTANCE 名称无效');
   state=join(home,target,env.JEV_INSTANCE||'default');
   receipt=join(state,'receipt.json');
+  const saved=join(state,'instance.json');
+  if (!configuration && exists(saved)) configuration=env.JEV_CONFIG=saved;
   message('源码 '+root+' · '+process.platform+' / '+process.arch+' · Node.js '+process.version);
   message('目标 '+target+' · 运行目录 '+state);
 }
@@ -246,6 +278,7 @@ function configurationChecks() {
     required(stat(dirname(config.DB_PATH)).isDirectory(),'请先建立数据库父目录');
     if (exists(config.DB_PATH)) assertFile(config.DB_PATH);
     assertFile(config.TLS_KEY,true); assertFile(config.TLS_CERT);
+    if(!env.JEV_CA && configuration===join(state,'instance.json') && new URL(config.PUBLIC_ORIGIN).hostname==='127.0.0.1') env.JEV_CA=config.TLS_CERT;
     if (env.JEV_CA) assertFile(env.JEV_CA);
     const cert=new X509Certificate(read(config.TLS_CERT));
     const end=Date.parse(cert.validTo);
@@ -463,11 +496,11 @@ async function display(origin,qr) {
   }
   if(target==='server') message('以上为配置的访问入口。探针仅直连本机源站，公网 DNS 与网关尚未验证 '+config.PUBLIC_ORIGIN);
 }
-async function freePort() {
+async function freePort(candidate=config) {
   await new Promise((ok,no)=>{
     const s=net.createServer();
     s.once('error',e=>no(new Error('地址或端口不可用 '+e.code)));
-    s.listen(Number(config.PORT||8443),config.HOST||'127.0.0.1',()=>s.close(ok));
+    s.listen(Number(candidate.PORT||8443),candidate.HOST||'127.0.0.1',()=>s.close(ok));
   });
 }
 function inventory(dir) {
@@ -694,7 +727,7 @@ async function liveVersion(){
   required(live?.length===1 && live[0].percentage===100,'版本流量不唯一，停止');
   return live[0].version_id;
 }
-async function cloud({wrangler,qr}) {
+async function cloud({wrangler,qr},ask) {
   readReceipt();
 
   const candidate=join(root,cf,'wrangler.'+phaseId+'.local.jsonc');
@@ -709,6 +742,12 @@ async function cloud({wrangler,qr}) {
   const dbs=await cfRequest('/d1/database?name='+encodeURIComponent(dbName));
   let db=dbs.find(d=>d.name===dbName);
   if(audit.db) required(db?.uuid===audit.db,'D1 目标与回执不符');
+  if(ask && db && !audit.db){
+    while(env.JEV_D1_ID!==db.uuid){
+      message('同名 D1 已存在，必须是本项目的专用库。请在 Cloudflare 控制台独立核对库名与归属。',33);
+      env.JEV_D1_ID=await ask('输入已确认的 D1 UUID，Ctrl+C 取消。',true);
+    }
+  }
   if(db && !audit.db) required(env.JEV_D1_ID===db.uuid,'已有 D1 需要 JEV_D1_ID 与真实 UUID 精确匹配，并且只能使用专用数据库');
   if(env.JEV_D1_ID) required(env.JEV_D1_ID===db?.uuid,'JEV_D1_ID 与指定数据库不符');
   if(task==='deploy' || task==='doctor') {
@@ -816,14 +855,66 @@ async function cloud({wrangler,qr}) {
     if(exists(candidate)) fs.unlinkSync(candidate);
   }
 }
+// 向导只重试无副作用的配置检查和准备。云端写入由原发布器执行一次。
+async function guidedDeploy() {
+  const {configure,repeat,question} = await import(pathToFileURL(join(root,'部署/配置/wizard.mjs')));
+  const retry = fn => repeat(fn,question,message);
+  required(tty,'双击部署向导需要交互终端，自动化请显式使用 --deploy --yes 和 JEV_CONFIG');
+  await retry(sourceChecks);
+  if (!windows) process.umask(0o077);
+  await retry(()=>{directory(home);directory(state)});
+  logFile=join(state,'run-'+phaseId+'.log');
+  message('日志 '+logFile);
+  await retry(()=>phase('查询官方稳定版',versions));
+  const sdk=await retry(()=>phase('准备并核对锁定工具链',()=>tools(true)));
+  const inspect=file=>{
+    configuration=env.JEV_CONFIG=file;
+    configurationChecks();
+    readReceipt();
+    return config;
+  };
+  const available=async candidate=>{
+    const handle=join(state,'lease.json');
+    if(exists(handle)){
+      const old=json(handle);
+      if(old.serving && old.root===root && old.task==='deploy') return;
+    }
+    await freePort(candidate);
+  };
+  const cloudOrigin=async id=>{
+    account=id;
+    const zone=await cfRequest('/workers/subdomain');
+    required(zone?.subdomain,'需先开通 workers.dev 子域');
+    return 'https://'+name+'.'+zone.subdomain+'.workers.dev';
+  };
+  await retry(async()=>{
+    await configure({target,state,env,inspect,available,cloudOrigin,save:atomic,info:message});
+    if(target==='cloud'){
+      task='doctor';
+      try { await cloud(sdk,question) }
+      catch(e) {
+        if (/HTTP (401|403)/.test(e.message)) delete env.CLOUDFLARE_API_TOKEN;
+        throw e;
+      } finally { task='wizard' }
+    }
+  });
+  task='deploy';
+  await confirm('请核对上面的服务和实例，即将部署到 '+target);
+  await acquire();
+  if(target==='cloud') await cloud(sdk);
+  else await server(sdk);
+}
+
 async function main() {
-  parse();
+  await parse();
 
   if(task==='help'){
+    message('双击或 --wizard 默认部署到 server。--wizard --target cloud 部署到云端。--menu 打开操作菜单。');
     message('--target cloud|server  --check / --doctor / --prepare / --deploy / --status / --backup / --rollback / --reset / --undeploy');
     message('仅 server · --serve / --stop / --restore。静态审阅 --check 与 --plan 不联网、不写入。');
     return;
   }
+  if(task==='wizard') return guidedDeploy();
   if(task==='menu'){
     required(tty,'非交互请显式传参，首次使用 --check');
 
@@ -837,7 +928,21 @@ async function main() {
     required(tty,'未确认执行，使用交互终端。自动化发布需已核对目标并显式 --yes');
     while(await prompt('按回车继续，Ctrl+C 取消')!=='') { /* 不接受误触 */ }
   }
-  if(task!=='prepare' && task!=='stop') configurationChecks();
+  if(tty && !nonInteractive && ['undeploy','reset','rollback'].includes(task)){
+    const {question,repeat,cloudSettings}=await import(pathToFileURL(join(root,'部署/配置/wizard.mjs')));
+    if(target==='cloud') await cloudSettings({env,ask:question,info:message,cloudOrigin:async id=>{
+      account=id;
+      await cfRequest(apiPath+'/settings','GET',null,true);
+      readReceipt();
+      return null;
+    }});
+    await repeat(()=>{
+      configurationChecks();
+      readReceipt();
+      required(exists(receipt),'没有本机部署回执，拒绝维护');
+      if(task==='reset' || (task==='undeploy' && target==='server')) requireSelector();
+    },question,message);
+  }else if(task!=='prepare' && task!=='stop') configurationChecks();
   if(!['stop','status','backup','reset','undeploy','serve','restore','rollback'].includes(task)) {
     await phase('查询官方稳定版',versions);
   }

@@ -89,6 +89,12 @@ function doPost(event) {
     mail = JSON.parse(request.payload);
     if (typeof mail.id !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(mail.id) ||
         !current_(mail, Date.now())) return result_('unavailable');
+    // 只读体检同样要求有效签名与有效期，永不进入投递分支。
+    if (mail.operation === 'check') {
+      const quota = MailApp.getRemainingDailyQuota();
+      if (!Number.isInteger(quota)) return result_('unavailable');
+      return result_(quota > 0 ? 'ready' : 'quota', mail.id);
+    }
     if (!validMail_(mail)) return result_('rejected', mail.id);
   } catch (_) {
     return result_('unavailable');

@@ -2,6 +2,19 @@
 
 ![API v1](https://img.shields.io/badge/API-v1-0756B8) ![Node 24](https://img.shields.io/badge/Node-24%2B-166534) ![Workers and D1](https://img.shields.io/badge/Workers-D1-AC4700)
 
+[![main 推送](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml/badge.svg?branch=main&event=push)](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml) [![测试 API](https://jobskits.github.io/JobsEmailVerification/sandbox.svg)](https://jobskits.github.io/JobsEmailVerification/#deploy) [![正式 API](https://jobskits.github.io/JobsEmailVerification/production.svg)](https://jobskits.github.io/JobsEmailVerification/#deploy)
+
+**[打开官网](https://jobskits.github.io/JobsEmailVerification/)** · [部署记录](https://jobskits.github.io/JobsEmailVerification/deployment.json) · [下载 OpenAPI](https://jobskits.github.io/JobsEmailVerification/openapi.json) · [下载源码](https://github.com/JobsKits/JobsEmailVerification/archive/refs/heads/main.zip)
+
+| 使用场景 | 入口与结果 |
+| --- | --- |
+| 业务接入 | 在[官网的部署状态](https://jobskits.github.io/JobsEmailVerification/#deploy)复制已就绪的正式地址，后端按 [v1 契约](./代码/接口契约/README.md) 带业务密钥请求。正式地址加 `/admin` 打开总控。 |
+| 测试接口 | [JobsEmailVerificationTest 健康检查](https://jobs-email-verification-test.295060456.workers.dev/healthz) · [就绪检查](https://jobs-email-verification-test.295060456.workers.dev/readyz)。用独立测试密钥和 `@example.com` 地址验证流程，模拟投递，不寄出邮件。 |
+| 自有服务器 | 解压完整源码，打开[对应平台的部署快捷入口](#deployment)，跟随提示补齐缺项。 |
+| 更新云端 | 推送到 `main`。在[工作流](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml)核对同一提交下的测试、正式与官网作业。上方徽章反映官网构建时的检测，官网可重新检查。 |
+
+官网只展示公开信息。请勿把业务密钥、总控密码或脚本密钥放进网页、客户端和仓库。API 就绪表示服务及配置通过检查，实际到信需在收件端确认。
+
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->
@@ -35,7 +48,7 @@
 - 下游按 [v1 接口](./代码/接口契约/README.md) 发起、校验、查询和领取结果。凭证与业务、用途和原请求绑定。
 - 总控后台可手动选首选通道、启停备用通道、调整每日上限，并查看业务用量与切换原因。
 - 管理和确认页支持桌面、手机浏览器。MacOS、Linux 和 WindowsOS 提供环境体检、部署、反部署与数据库归零入口。
-- [GitHub Actions](./部署/README.md#actions) 支持 main 推送验收、手动体检与自动部署。首次接入需配置 production 环境并开启发布开关。
+- [GitHub Actions](./部署/README.md#actions) 在 main 推送后验收同一提交，按各自开关发布测试和正式 Worker，并更新官网。首次接入只需为各环境配置一次凭据和权限。
 - 主部署为 [**Cloudflare Workers**](https://developers.cloudflare.com/workers/) + [**D1**](https://developers.cloudflare.com/d1/) + [**Google Apps Script**](https://developers.google.com/apps-script/reference/mail/mail-app) + [**Gmail**](https://mail.google.com/)。自有服务器可运行同一个处理器与本地数据库。
 
 [需求及验收](./需求/项目需求与开发评审/README.md) · [接口文件](./代码/接口契约/openapi.json) · [下游示例](./代码/接入示例/README.md) · [部署手册](./部署/README.md) · [验证范围](./测试/README.md) · [上线清单](./TODO/TODO.md)
@@ -114,7 +127,9 @@ flowchart TD
 
 ## 二、<span id="deployment">分平台部署</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-在工程外[生成独立配置](./部署/配置/README.md)，用发件账号[授权并发布脚本桥](./部署/GoogleAppsScript/README.md)，再按目标选择 `--target cloud` 或 `--target server`。先 `--check`、`--prepare`、`--doctor`，核对目标后再 `--deploy`。云端由 Worker 托管。服务器版运行 HTTPS 进程，默认回环监听，须另配正式证书、网络入口及守护进程。两套数据库相互独立。
+有服务器时直接双击对应系统的部署快捷入口。Linux 文件管理器需允许在终端执行脚本，也可用 Bash 启动。向导先检查环境，按需提示业务编号、HTTPS 证书和[发信配置](./部署/GoogleAppsScript/README.md)。填错会说明原因并允许重试，按 Ctrl+C 可取消。通过校验的[实例配置](./部署/配置/README.md)保存在工程外，后续复用。默认仅本机监听，对外提供服务需配置公网入口、正式证书和进程守护。
+
+无自有服务器时用 [GitHub Actions](#deploy-actions)。也可在本机运行部署入口并传入 `--wizard --target cloud`。自托管 SQLite、联调 D1 与正式 D1 各自独立。反部署与清空数据都需要单独确认。
 
 ### 2.1、<span id="deploy-macos">MacOS</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -122,16 +137,15 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["MacOS · zsh 快捷入口"] --> B["--check 核对路径、架构和锁文件"]
-    B --> C["--prepare 准备工具与依赖"]
-    C --> D{"--doctor 检查目标和凭据"}
-    D -->|失败| E["保留原实例，查明原因"]
-    D -->|cloud| F["--deploy 备份已有数据、迁移 D1、发布 Worker"]
-    D -->|server| G["--deploy 生成快照、迁移 SQLite、启动 HTTPS"]
-    F --> H{"检查健康与后台入口"}
+    A["MacOS · zsh 快捷入口"] --> B["体检路径与工具，准备依赖"]
+    B --> C["复用已有配置，逐项询问缺失内容"]
+    C --> D{"证书、端口或云端配置及发信检查通过？"}
+    D -->|否| E["说明原因，重试或取消"]
+    E -->|重试| C
+    D -->|默认自托管| F["确认目标，快照与迁移 SQLite，启动 HTTPS"]
+    D -->|指定 cloud| G["核对归属，备份与迁移 D1，发布 Worker"]
+    F --> H["检查健康状态，显示入口"]
     G --> H
-    H -->|通过| I["显示访问地址和二维码"]
-    H -->|异常| J["检查回执与日志，核对目标后回滚"]
 ```
 
 ### 2.2、<span id="deploy-linux">Linux</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
@@ -140,16 +154,15 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Linux · Bash 快捷入口"] --> B["--check 核对路径、架构和锁文件"]
-    B --> C["--prepare 准备工具与依赖"]
-    C --> D{"--doctor 检查目标和凭据"}
-    D -->|失败| E["保留原实例，查明原因"]
-    D -->|cloud| F["--deploy 备份已有数据、迁移 D1、发布 Worker"]
-    D -->|server| G["--deploy 生成快照、迁移 SQLite、启动 HTTPS"]
-    F --> H{"检查健康与后台入口"}
+    A["Linux · Bash 快捷入口"] --> B["体检路径与工具，准备依赖"]
+    B --> C["复用已有配置，逐项询问缺失内容"]
+    C --> D{"证书、端口或云端配置及发信检查通过？"}
+    D -->|否| E["说明原因，重试或取消"]
+    E -->|重试| C
+    D -->|默认自托管| F["确认目标，快照与迁移 SQLite，启动 HTTPS"]
+    D -->|指定 cloud| G["核对归属，备份与迁移 D1，发布 Worker"]
+    F --> H["检查健康状态，显示入口"]
     G --> H
-    H -->|通过| I["显示访问地址和二维码"]
-    H -->|异常| J["检查回执与日志，核对目标后回滚"]
 ```
 
 ### 2.3、<span id="deploy-windowsos">WindowsOS</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
@@ -158,16 +171,15 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["WindowsOS · PowerShell 快捷入口"] --> B["--check 核对路径、架构和锁文件"]
-    B --> C["--prepare 准备工具与依赖"]
-    C --> D{"--doctor 检查目标和凭据"}
-    D -->|失败| E["保留原实例，查明原因"]
-    D -->|cloud| F["--deploy 备份已有数据、迁移 D1、发布 Worker"]
-    D -->|server| G["--deploy 生成快照、迁移 SQLite、启动 HTTPS"]
-    F --> H{"检查健康与后台入口"}
+    A["WindowsOS · PowerShell 快捷入口"] --> B["体检路径与工具，准备依赖"]
+    B --> C["复用已有配置，逐项询问缺失内容"]
+    C --> D{"证书、端口或云端配置及发信检查通过？"}
+    D -->|否| E["说明原因，重试或取消"]
+    E -->|重试| C
+    D -->|默认自托管| F["确认目标，快照与迁移 SQLite，启动 HTTPS"]
+    D -->|指定 cloud| G["核对归属，备份与迁移 D1，发布 Worker"]
+    F --> H["检查健康状态，显示入口"]
     G --> H
-    H -->|通过| I["显示访问地址和二维码"]
-    H -->|异常| J["检查回执与日志，核对目标后回滚"]
 ```
 
 ### 2.4、<span id="deploy-actions">GitHub Actions</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
@@ -176,19 +188,20 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["main 推送或手动运行"] --> B{"同一提交通过 CI"}
-    B -->|否| C["停止，修复后重新验收"]
-    B -->|是| D{"运行模式"}
-    D -->|未开启自动部署或 verify| E["仅验收"]
-    D -->|doctor 或 deploy| F["核对 main、生产配置、Worker 与 D1，试打包"]
-    F -->|体检通过| G["doctor 结束"]
-    F -->|正式发布| H["新建专用库或核对恢复点"]
-    H --> I["增量迁移，发布 Worker 与凭据"]
-    I --> J{"版本、绑定和 HTTPS 探针通过"}
-    J -->|是| K["发布完成"]
-    J -->|否| L["停止后续发布，核对版本并人工恢复"]
-    F -->|检查失败| C
+    A["main 推送"] --> B{"同一提交通过 CI？"}
+    B -->|否| C["停止，保留现有部署"]
+    B -->|是| D["按各自开关部署，未开启则跳过"]
+    D --> S["sandbox · 独立 Worker 和 D1，模拟邮件"]
+    D --> P["production · 检查授权和额度，独立 Worker 和 D1"]
+    S --> G["读取两个 API 的实际版本和就绪状态"]
+    P --> G
+    G --> H["生成官网、公开部署记录与 README 徽章"]
+    H --> I{"仍是 main 最新提交？"}
+    I -->|是| J["发布 GitHub Pages"]
+    I -->|否| C
 ```
+
+首次配置时，发件账号为专用脚本授予发信权限。脚本只调用 MailApp，不读取收件箱。日常推送执行签名检查，不自动寄出测试邮件。修改 Google 脚本源码后，需单独更新[脚本部署版本](./部署/GoogleAppsScript/README.md)。生产与测试分别使用 `JEV_AUTO_DEPLOY` 和 `JEV_SANDBOX_AUTO_DEPLOY`，值为 `true` 时启用。
 
 ## 三、<span id="admin">后台操作</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 

@@ -199,3 +199,23 @@ test('不跟随任意地址、凭据 URL、307、二次跳转，不因回执丢�
     assert.equal(network.mock.callCount(), calls + 2);
   }
 });
+
+test('R11 只读检查验证真实签名与余额，无收件人、无投递、无去重写入', async t => {
+  const { checkMail } = await import('../../部署/配置/mail-check.mjs');
+  let api = bridge();
+  t.mock.method(globalThis,'fetch',async (url,opts)=>{
+    assert.equal(url,env.GAS_URL);
+    const body=JSON.parse(JSON.parse(opts.body).payload);
+    assert.equal(body.operation,'check');
+    assert.ok(!body.to);
+    return Response.json(api.post(opts.body));
+  });
+  await checkMail(env);
+  assert.equal(api.sent.length,0);
+  assert.equal(api.store.size,1);
+  await assert.rejects(checkMail({...env,GAS_SECRET:'z'.repeat(40)}),/签名/);
+  api=bridge({remaining:0});
+  await assert.rejects(checkMail(env),/额度/);
+  assert.equal(api.sent.length,0);
+  assert.equal(api.store.size,1);
+});

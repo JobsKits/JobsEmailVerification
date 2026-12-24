@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-Hans" data-scheme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="JobsEmailVerification 为多项业务提供邮箱数字码、确认链接和一次性结果领取。查看 Cloudflare 部署状态、接入示例和自托管指南。">
+  <meta name="referrer" content="no-referrer">
+  <title>JobsEmailVerification · 邮箱验证 API</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <script src="./locale.js"></script>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./main.js"></script>
+</head>
+<body id="top">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16a2 2 0 0 1-1-2V6a3 3 0 0 1 3-3h8a2 2 0 0 1 2 1"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="zip" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="sync" viewBox="0 0 24 24"><path d="M20 9a8 8 0 1 0 0 6m0-12v6h-6"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M4 4h16M6 14l6-6 6 6m-6-5v12"/></symbol>
+  </svg>
+  <a class="skip" href="#content" data-text="skip">跳到正文</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#top"><img src="./mark.svg" width="34" height="34" alt=""><span>Jobs<span>Email</span>Verification</span></a>
+      <nav>
+        <a href="#deploy" data-text="deploy">部署状态</a>
+        <a href="#api" data-text="api">API 参考</a>
+        <a href="https://github.com/JobsKits/JobsEmailVerification/blob/main/部署/README.md#actions" target="_blank" rel="noopener"><span data-text="docs">部署指南</span><svg><use href="#external"/></svg></a>
+      </nav>
+      <div class="tools">
+        <button id="theme" aria-label="主题" aria-expanded="false" aria-controls="picker" aria-haspopup="menu">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        </button>
+        <button id="language" aria-label="语言" aria-expanded="false" aria-controls="picker" aria-haspopup="menu">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.1" ry="9.5"/><path d="M2.5 12h19"/></svg>
+        </button>
+        <a class="repo" href="https://github.com/JobsKits/JobsEmailVerification" target="_blank" rel="noopener">GitHub<svg><use href="#external"/></svg></a>
+      </div>
+    </div>
+  </header>
+  <div id="picker" role="menu" inert></div>
+
+  <main id="content">
+    <section class="hero wrap" aria-labelledby="headline">
+      <div class="lead">
+        <div class="kicker"><i></i>Cloudflare Workers <b>+</b> D1</div>
+        <h1 id="headline"><span data-text="hero">邮箱验证，</span><em data-text="hook">一套 API 搞定。</em></h1>
+        <p data-text="intro">用六位验证码或邮件链接确认邮箱。多个业务共享验证服务，各自管理用户账户。</p>
+        <div class="actions">
+          <a class="cta" href="#api"><span data-text="start">接入 API</span><svg><use href="#arrow"/></svg></a>
+          <a class="cta ghost" id="download" href="https://github.com/JobsKits/JobsEmailVerification/archive/refs/heads/main.zip"><svg><use href="#zip"/></svg><span data-text="download">下载源码</span></a>
+        </div>
+      </div>
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 560 410" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="fold" x2=".7" y2="1"><stop stop-color="#ff9e58"/><stop offset=".68" stop-color="#ff5a29"/><stop offset="1" stop-color="#da300f"/></linearGradient>
+            <linearGradient id="lip" x1=".25" x2=".68" y2="1"><stop stop-color="#ff7d3e"/><stop offset="1" stop-color="#ff4819"/></linearGradient>
+            <linearGradient id="sheet" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".8" stop-color="#fffcf6"/><stop offset="1" stop-color="#ffdbbf"/></linearGradient>
+            <linearGradient id="seal" x2=".3" y2="1"><stop stop-color="#334344"/><stop offset="1" stop-color="#122121"/></linearGradient>
+            <filter id="blur" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="12"/></filter>
+            <filter id="shadow" x="-75%" y="-75%" width="250%" height="250%"><feDropShadow dx="0" dy="7" stdDeviation="6" flood-opacity=".17" flood-color="#6c300d"/></filter>
+          </defs>
+          <g fill="none" stroke="currentColor" stroke-width="1.3" opacity=".45">
+            <path stroke-dasharray="4 7" d="M32 255C56 97 370-7 486 64c156 95-89 332-351 273-158-36-86-213 128-239"/>
+            <circle cx="260" cy="195" r="177" stroke-opacity=".32"/>
+            <path d="M80 97h20m-10-10v20m375 151h18m-9-9v18m-88 72h14m-7-7v14"/>
+          </g>
+          <g fill="#fe6038"><circle cx="58" cy="192" r="4"/><circle cx="432" cy="46" r="4"/></g>
+          <ellipse cx="290" cy="367" rx="141" ry="9" fill="#9f410d" opacity=".22" filter="url(#blur)"/>
+          <g transform="translate(96 43) rotate(-9 178 170)">
+            <path d="M32 109 151 18Q178-1 204 18L324 109Q339 120 339 139V291Q339 311 318 311H38Q17 311 17 291V139Q17 120 32 109" fill="#da3a0e" filter="url(#shadow)"/>
+            <path d="M32 109 151 18Q178-1 204 18L324 109Q339 120 339 139L180 231 17 139Q17 120 32 109" fill="url(#fold)" stroke="#ff8b53" stroke-width="2"/>
+            <path d="M30 129 178 26 326 129 178 238Z" fill="#ab330d" opacity=".36"/>
+            <g transform="rotate(6 178 130)">
+              <rect x="48" y="48" width="262" height="208" rx="14" fill="url(#sheet)" stroke="#ffefe2" stroke-width="2" filter="url(#shadow)"/>
+              <path d="M68 101h220" stroke="#dfd4c6" stroke-dasharray="4 4" stroke-width="1.3"/>
+              <path d="M76 69h22a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H76a3 3 0 0 1-3-3V72a3 3 0 0 1 3-3" fill="#ff5428"/>
+              <path d="m77 74 10 7 10-7" fill="none" stroke="white" stroke-width="2.2"/>
+              <path d="M112 75h69m-69 9h46" stroke="#acb5b4" stroke-width="4" stroke-linecap="round"/>
+              <g stroke="#708383" stroke-width="1.8" opacity=".5" fill="none">
+                <path id="wave" d="M233 72q7-6 14 0t14 0t14 0t14 0"/>
+                <use href="#wave" y="7"/><use href="#wave" y="14"/>
+              </g>
+              <text x="180" y="148" fill="#213031" font-family="ui-monospace,Menlo,monospace" font-size="41" font-weight="700" text-anchor="middle" letter-spacing="5">728 406</text>
+              <path d="M113 168h135" stroke="#f6d8c7" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <path d="M17 128 178 234 339 128v163q0 20-21 20H38q-21 0-21-20" fill="url(#fold)"/>
+            <path d="m17 128 161 106 161-106" stroke="#ffb379" stroke-width="2.2" fill="none"/>
+            <path d="M19 300 162 196q16-11 32 0l144 104-5 7H24Z" fill="#c1320b" opacity=".23"/>
+            <path d="M21 304 159 202q19-14 38 0l138 102q-6 7-17 7H38q-11 0-17-7" fill="url(#lip)"/>
+            <path d="M21 304 159 202q19-14 38 0l138 102" stroke="#ffb176" stroke-width="1.6" fill="none"/>
+          </g>
+          <g transform="translate(413 285) rotate(9)" filter="url(#shadow)">
+            <path d="M0-60C22-47 39-46 52-43v35Q52 40 0 65Q-52 40-52-8v-35Q-23-48 0-60" fill="url(#seal)" stroke="#fff9ef" stroke-width="6"/>
+            <path d="M0-48Q20-37 41-34v26Q41 31 0 52Q-41 31-41-8v-26Q-20-37 0-48Z" stroke="#647c75" fill="none"/>
+            <path d="m-22 0 16 16L23-15" stroke="#9dffd7" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+    <section class="wrap group" id="deploy" aria-labelledby="deployHeading">
+      <div class="section-head">
+        <h2 data-text="deploy" id="deployHeading">部署状态</h2>
+        <button class="measure" type="button" id="check"><svg><use href="#sync"/></svg><span data-text="check">实时检测</span></button>
+      </div>
+      <div class="build">
+        <span data-text="build">官网构建</span>
+        <time id="built"></time>
+        <a id="revision" target="_blank" rel="noopener" hidden></a>
+        <a id="run" href="https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml" target="_blank" rel="noopener">GitHub Actions<svg><use href="#external"/></svg></a>
+        <button type="button" id="retry" data-text="retry" hidden>重新加载</button>
+      </div>
+      <div id="servers"></div>
+      <template id="server">
+        <article class="server">
+          <div class="details"><h3></h3><p class="note"></p></div>
+          <div class="endpoint">
+            <div class="address"><code></code><button type="button" class="copy-origin"><svg><use href="#copy"/></svg></button></div>
+            <div class="external"><a target="_blank" rel="noopener">/healthz<svg><use href="#external"/></svg></a><a target="_blank" rel="noopener">/readyz<svg><use href="#external"/></svg></a></div>
+          </div>
+          <div class="checks">
+            <div><span class="label" data-text="atBuild"></span><span class="badge snapshot"></span></div>
+            <div><span class="label" data-text="live"></span><span class="badge now" role="status"></span></div>
+          </div>
+        </article>
+      </template>
+      <p class="caption" data-text="caution">沙箱仅接受 @example.com，不发送真实邮件。健康检查不验证收件。</p>
+    </section>
+    <section class="wrap group" id="api" aria-labelledby="apiHeading">
+      <div class="section-head">
+        <h2 id="apiHeading" data-text="api">API 参考</h2>
+        <a class="measure" href="./openapi.json" download="JobsEmailVerification.openapi.json">OpenAPI 3.1<svg><use href="#zip"/></svg></a>
+      </div>
+      <p class="build" data-text="server">在业务服务端设置环境变量。请勿把密钥放在浏览器或 App 里。</p>
+      <div class="reference">
+        <div id="methods" role="tablist" aria-orientation="vertical"></div>
+        <div class="example" id="example" role="tabpanel" tabindex="0">
+          <div class="terminal"><b>Node.js · 24+</b><button type="button" id="copy-code"><svg><use href="#copy"/></svg><span data-text="copy">复制</span></button></div>
+          <pre tabindex="0"><code id="snippet"></code></pre>
+          <p id="hint"></p>
+        </div>
+      </div>
+      <div class="more">
+        <a href="https://github.com/JobsKits/JobsEmailVerification/blob/main/代码/接口契约/README.md" target="_blank" rel="noopener"><span data-text="guide">接入文档</span><svg><use href="#external"/></svg></a>
+        <a href="https://github.com/JobsKits/JobsEmailVerification/tree/main/代码/接入示例/Node" target="_blank" rel="noopener">Node.js SDK<svg><use href="#external"/></svg></a>
+      </div>
+    </section>
+    <noscript>JavaScript is required for live status and code examples. <a href="https://github.com/JobsKits/JobsEmailVerification">README.md</a></noscript>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="#top"><img src="./mark.svg" width="27" height="27" alt="">JobsEmailVerification</a>
+      <a href="https://github.com/JobsKits/JobsEmailVerification/blob/main/部署/README.md" target="_blank" rel="noopener"><span data-text="docs">部署指南</span><svg><use href="#external"/></svg></a>
+      <a href="https://github.com/JobsKits/JobsEmailVerification" target="_blank" rel="noopener">GitHub<svg><use href="#external"/></svg></a>
+    </div>
+  </footer>
+  <div class="jump" hidden>
+    <button type="button" id="start"><svg><use href="#up"/></svg></button>
+    <button type="button" id="end"><svg><use href="#up"/></svg></button>
+  </div>
+  <div id="toast" role="status"></div>
+</body>
+</html>

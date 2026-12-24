@@ -7,7 +7,16 @@ async function sign(payload, secret) {
   return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function sendGmail(env, mail, signal) {
+export function sendGmail(env, mail, signal) {
+  return signedRequest(env, mail, signal, ['sent', 'quota', 'rejected']);
+}
+
+export function probeGmail(env, signal) {
+  const request = {operation:'check',id:crypto.randomUUID(),deadline:Date.now()+60000};
+  return signedRequest(env, request, signal, ['ready','quota']);
+}
+
+async function signedRequest(env, mail, signal, allowed) {
   const payload = JSON.stringify({ ...mail, issuedAt: Date.now() });
   const signature = await sign(payload, env.GAS_SECRET);
   let response = await fetch(env.GAS_URL, {
@@ -29,7 +38,7 @@ export async function sendGmail(env, mail, signal) {
   if (!response.ok) return { status: 'unknown' };
   const result = await response.json();
   if (result?.status === 'unavailable') return { status: 'unavailable' };
-  if (result?.id !== mail.id || !['sent', 'quota', 'rejected'].includes(result.status)) {
+  if (result?.id !== mail.id || !allowed.includes(result.status)) {
     return { status: 'unknown' };
   }
   return { status: result.status };

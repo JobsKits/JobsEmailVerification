@@ -21,9 +21,9 @@ const tar = (cwd, ...args) => execFileSync('tar', args, {
 
 function checkedSource(file) {
   const tooling = /^(?:\.gitignore|\.github\/(?:workflows\/(?:CI|Release|Deploy)\.yml|Distribution\/(?:build\.mjs|files\.json|README\.md)))$/.test(file);
-  if (!tooling && (!/^(?:代码|测试|需求|部署)\/|^(?:AGENTS\.md|README\.md|TODO\/TODO\.md|package(?:-lock)?\.json)$/.test(file) ||
+  if (!tooling && (!/^(?:代码|测试|需求|部署)\/|^官网\/(?:index\.html|mark\.svg|style\.css|main\.js|locale\.js)$|^(?:AGENTS\.md|README\.md|TODO\/TODO\.md|package(?:-lock)?\.json)$/.test(file) ||
       /(?:^|\/)(?:\.|node_modules\/)|\\|:|[\r\n]/.test(file) ||
-      !/\.(?:md|m?js|jsonc?|sql|gs|html|css|cmd|command|ps1|desktop|sh)$/.test(file) ||
+      !/\.(?:md|m?js|jsonc?|sql|gs|html|css|svg|cmd|command|ps1|desktop|sh)$/.test(file) ||
       /\.local\.|(?:^|\/)(?:config|credentials|secrets)\.json$/i.test(file))) {
     throw new Error('非法分发路径 ' + file);
   }

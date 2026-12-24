@@ -19,13 +19,19 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-使用[部署快捷入口](./部署（快捷入口）.cmd)，它只转交[唯一实施脚本](./Deploy.ps1/Deploy.ps1)。[反部署](./反部署（快捷入口）.cmd)和[数据库数据归零](./数据库数据归零（快捷入口）.cmd)分别传入独立动作。默认目标是云端，维护服务器须指定 `--target server`。
+使用[部署快捷入口](./部署（快捷入口）.cmd)，它只转交[唯一实施脚本](./Deploy.ps1/Deploy.ps1)。[反部署](./反部署（快捷入口）.cmd)和[数据库数据归零](./数据库数据归零（快捷入口）.cmd)分别传入独立动作。双击部署默认在这台机器上自托管。需要部署到云端时，给同一入口传入 `--wizard --target cloud`。
 
 系统 PowerShell 5.1 或新版宿主，面向 Windows Server 2025、Windows 10/11 原生 x64 与 arm64。默认状态根为 `%LOCALAPPDATA%\JobsEmailVerification`。入口不修改执行策略。脚本被策略拦截时请使用获准的签名分发版本。 上述均为脚本面向的目标，原生实测范围另见[部署回归](../../测试/部署/README.md)。
 
 ## 一、<span id="steps">环境与操作</span> <a href="#前言" style="font-size:17px; color:green;">🔼</a> <a href="#🔚" style="font-size:17px; color:green;">🔽</a>
 
-要求 [**Node.js**](https://nodejs.org/) 24 以上及 npm、[**fzf**](https://github.com/junegunn/fzf) 和受控网络。`--prepare` 可补齐私有 Node 工具链，交互选择器单独提供。缺少必要工具、关闭输入或未获授权时停止。工具版本按[源码锁](../../package-lock.json)固定。若交互，空回车继续，↑↓ 选择，回车确认，Esc 或 Ctrl+C 取消，高危变更再次输入精确大写 `YES`。
+双击后按回车开始[配置向导](../配置/README.md#wizard)。向导先体检并准备用户级 [**Node.js**](https://nodejs.org/) 24 以上版本、npm 和[锁定工具](../../package-lock.json)，需要访问官方下载源。遇到错误按提示修正后重试，Ctrl+C 取消。仅使用菜单或交互维护时，另备 [**fzf**](https://github.com/junegunn/fzf)，用 ↑↓ 选择、回车确认、Esc 取消。
+
+- 首次部署按提示填写业务编号、服务地址及[发信授权](../GoogleAppsScript/README.md)。地址留空仅供本机调试，自动用 OpenSSL 生成短期自签证书。正式域名需准备对应证书链和私钥。
+- 核对目标和实例后输入大写 `YES` 才执行部署。通过就绪检查后可从终端复制入口。自托管默认前台运行，保持窗口开启。再次双击会复用私有配置。
+- 反部署和数据归零会核对部署回执。默认实例同时有云端和本机配置时先选目标，再确认大写 `YES` 和数据处理策略。明确指定过 `JEV_HOME`、`JEV_INSTANCE` 或 `JEV_CONFIG` 的实例请沿用原设置并显式指定目标。
+
+以下为分步命令，显式 `--deploy` 默认指向云端，自托管加 `--target server`。
 
 从工程根目录运行 PowerShell，先用 `New-Item -ItemType Directory -Path (Join-Path $HOME "JEV-private")` 准备独立目录。将 NTFS ACL 限于运行账户。通过 `node 部署/配置/init.mjs cloud "$HOME/JEV-private/cloud.json" https://jobs-email-verification.example.workers.dev JobsIM JobsOCR` 替换域名生成配置。 先执行检查与准备，按[云端配置](../README.md#cloud)完成账号授权与 Gmail 绑定后，再执行体检和部署。示例分步执行，失败时先排查。
 
@@ -46,6 +52,11 @@ $entry='.\部署\WindowsOS\部署（快捷入口）.cmd'
 ```mermaid
 flowchart TD
   A["WindowsOS 快捷入口"] --> B{"操作"}
+  B -->|双击部署| N["准备依赖，复用配置或询问缺项"]
+  N --> O{"体检与确认"}
+  O -->|修正后重试| N
+  O -->|确认部署| E
+  O -->|取消| X
   B -->|静态检查| C["只读返回"]
   B -->|准备| D["检查或安装用户级 Node 和锁定工具"]
   B -->|发布| E["审阅目标、配置与依赖"]
@@ -64,7 +75,7 @@ flowchart TD
   L -->|通过| M["按策略备份和处理，保留共享资源"]
 ```
 
-升级重复 `--deploy`。查询使用 `--status`。核对[完整参数与恢复手册](../README.md#operations)再执行 `--backup`、`--rollback`、`--reset` 或 `--undeploy`。回滚不降级数据库。保留 `JEV_HOME` 里的日志、备份、回执及单独保管的密钥。TLS 失败时检查证书、SAN 和 CA，端口冲突先确认进程归属。公网探测、服务单元和真实发信需各自验证。
+升级可再次双击，或用 `--deploy` 显式指定原目标。查询使用 `--status --target server` 或 `--status --target cloud`。核对[完整参数与恢复手册](../README.md#operations)再执行 `--backup`、`--rollback`、`--reset` 或 `--undeploy`。回滚不降级数据库。保留 `JEV_HOME` 里的日志、备份、回执及单独保管的密钥。TLS 失败时检查证书、SAN 和 CA，端口冲突先确认进程归属。公网探测、服务单元和真实发信需各自验证。
 
 ## 三、<span id="managed">托管已登记的自有服务器版本</span> <a href="#前言" style="font-size:17px; color:green;">🔼</a> <a href="#🔚" style="font-size:17px; color:green;">🔽</a>
 

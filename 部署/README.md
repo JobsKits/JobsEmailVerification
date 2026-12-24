@@ -9,9 +9,15 @@
 
 - [🔥 前言](#%E5%89%8D%E8%A8%80)
 - [一、先准备环境](#prepare)
+  - [1.1、双击部署](#wizard)
+  - [1.2、分步检查和命令行部署](#manual)
 - [二、独立配置与通道](#secrets)
 - [三、托管 Worker 与 D1](#cloud)
   - [3.1、GitHub Actions 自动部署](#actions)
+    - [3.1.1、首次接入与权限](#actions-setup)
+    - [3.1.2、推送自动发布与手动入口](#actions-switches)
+    - [3.1.3、官网与 README 的发布结果](#pages)
+    - [3.1.4、持续发布与恢复](#actions-recovery)
 - [四、自托管服务器](#server)
 - [五、恢复、归零与反部署](#operations)
 - [六、核验范围](#validation)
@@ -27,14 +33,26 @@
 
 | 目标 | 服务及存储 | 何时使用 |
 | --- | --- | --- |
-| `--target cloud`，默认 | 托管服务和远端 D1 | 多业务共用一套云端接口。发布机退出不影响运行 |
-| `--target server` | [**Node.js**](https://nodejs.org/) HTTPS 和 [**SQLite**](https://sqlite.org/) | 在真实服务器本机执行。单实例运行，生产用系统服务管理器托管 `--serve` |
+| `--target server`，双击部署默认 | [**Node.js**](https://nodejs.org/) HTTPS 和 [**SQLite**](https://sqlite.org/) | 在真实服务器本机执行。单实例运行，生产用系统服务管理器托管 `--serve` |
+| `--target cloud`，显式 `--deploy` 默认 | 托管服务和远端 D1 | 多业务共用一套云端接口。发布机退出不影响运行。希望推送即发布时，按[自动部署](#actions)配置一次即可 |
 
 两种目标的数据库相互独立。切换收件链路只需到总控后台调整通道。迁移服务宿主还需先迁移数据、密钥与入口域名。迁移前暂停签发、等待旧请求结束，同一权威域名同一时刻只指向一个有效数据库。未迁移历史记录时，不能让两个实例同时服务已有验证请求。
 
 ## 一、<span id="prepare">先准备环境</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 
-- 复制完整工程。使用可读写部署目录且无多余权限的独立账户。确认具备 [**Node.js**](https://nodejs.org/en/download) 24 以上的原生 x64 或 arm64 版本、内置 `node:sqlite` 和匹配的 [**npm**](https://www.npmjs.com/)，按[源码锁](../package-lock.json)准备工具。终端选择和删除类操作需要 [**fzf**](https://github.com/junegunn/fzf)，未安装时可用下列显式参数执行普通步骤，危险操作保持关闭。
+### 1.1、<span id="wizard">双击部署</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+复制完整工程，在目标机器双击 [MacOS 入口](./MacOS/【MacOS】部署（快捷入口）.command)、[Linux 桌面入口](./Linux/部署（快捷入口）.desktop) 或 [WindowsOS 入口](./WindowsOS/部署（快捷入口）.cmd)。无图形桌面时在终端运行 [Linux 脚本](./Linux/部署（快捷入口）.sh)。无参数与 `--wizard` 进入同一套[交互向导](./配置/README.md#wizard)。本机手动发布云端改用 `--wizard --target cloud`，原有操作菜单用 `--menu`。
+
+- 按回车开始检查并准备依赖。首次业务编号留空使用 `JobsEmailVerificationTest`。向导自动生成独立业务密钥、签名密钥、管理密码和脚本密钥。仅将对应的业务编号和密钥交给各自的下游后端。
+- 自托管地址直接回车会在 `https://127.0.0.1:8443` 调试，用 OpenSSL 生成 30 天自签证书，不修改系统信任。正式服务请填写外部 HTTPS 原点、监听 IP、证书链和私钥绝对路径。详见[正式服务器配置](#server)。云端向导按需询问账户和令牌，检查子域及资源归属。令牌隐藏输入，不写入实例文件。
+- 需要 Gmail 时，保持向导窗口开启，另行按[发信授权](./GoogleAppsScript/README.md#setup)操作。回到终端粘贴正式 Web 应用地址和对应密钥。地址、密钥隐藏输入。[签名体检](./GoogleAppsScript/README.md#probe)不会发送邮件。已有外部配置时指定工程外的 `JEV_CONFIG`，校验失败可修正后回车或另填文件路径，保留原文件。
+- 输入格式、路径、端口、联网或体检错误可按提示更正并反复重试，Ctrl+C 取消。核对目标、地址和实例后输入全大写 `YES` 才实际部署。云端写入一旦开始，发生异常会停止，先核实线上状态和回执再处理。
+- 私有配置保存在 `JEV_HOME/<server 或 cloud>/<JEV_INSTANCE 或 default>/instance.json`，提前退出也可能已生成密钥。请备份并限制访问，再次双击可复用原配置。自托管就绪后在终端查看服务与总控入口，关窗会停止前台服务。常驻托管见各平台说明。
+
+### 1.2、<span id="manual">分步检查和命令行部署</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+- 使用可读写部署目录且无多余权限的独立账户。确认具备 [**Node.js**](https://nodejs.org/en/download) 24 以上的原生 x64 或 arm64 版本、内置 `node:sqlite` 和匹配的 [**npm**](https://www.npmjs.com/)，按[源码锁](../package-lock.json)准备工具。终端菜单、双实例目标选择、自托管反部署和归零的交互选项需要 [**fzf**](https://github.com/junegunn/fzf)。
 - 先运行平台快捷入口加 `--check`，只审阅路径、源码、架构和清单，不访问账号、不下载、不发布。缺运行时可先用 `--prepare`。它在没有兼容 Node.js 时从[官方发行目录](https://nodejs.org/dist/)按工程要求的最低主版本下载同架构包，校验 SHA-256，再解压至 `JEV_HOME/Runtime`。如果已存在不兼容的私有工具，先核对归属，脚本拒绝覆盖。原生引导需要 Unix 的 curl、tar、shasum 或 sha256sum，Windows 使用 PowerShell。
 - `--prepare` 查询 Node.js 最新 LTS、[Wrangler](https://developers.cloudflare.com/workers/wrangler/) 和 [qrcode](https://www.npmjs.com/package/qrcode) 官方版本，再复用 `JEV_TOOLS`、项目根或外置锁定工具目录下匹配的 `node_modules`。未命中则在项目外的 `JEV_HOME/Tools` 下使用 `npm ci --include=dev --ignore-scripts` 准备，不全局升级。受控升级先更新候选锁并回归，再采用新锁。官方查询失败会停止发布，保留旧服务。手工准备的 `JEV_NODE` 应为绝对路径，`JEV_TOOLS` 指向含 `node_modules` 的目录。
 - 按下文生成配置、完成[发信脚本部署](./GoogleAppsScript/README.md)，随后执行 `--doctor`。这个阶段会联网体检。云端校验账号、Worker 和 D1 归属并试打包，可能写入本地工具缓存。自托管检查密钥结构、证书有效期、文件权限和端口空闲，要求实例停机。运行中的实例使用 `--status`。
@@ -42,7 +60,7 @@
 
 ## 二、<span id="secrets">独立配置与通道</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 
-在工程外创建受保护的目录。每个环境使用单独文件，在根目录执行 [init.mjs](./配置/init.mjs)。示例中的域名和业务编号必须换成实际值。示例只生成配置，不开通服务或发送邮件。
+使用向导生成配置后可跳过手动初始化。手工配置时在工程外创建受保护的目录。每个环境使用单独文件，在根目录执行 [init.mjs](./配置/init.mjs)。示例中的域名和业务编号必须换成实际值。示例只生成配置，不开通服务或发送邮件。
 
 ```shell
 mkdir -m 700 "$HOME/JEV-private"
@@ -53,7 +71,7 @@ node 部署/配置/init.mjs cloud "$JEV_CONFIG" https://jobs-email-verification.
 - `JEV_CONFIG` 必须是工程外 JSON 文件绝对路径，Unix 限本人读写，Windows 使用仅部署账户可读写的 NTFS ACL。脚本拒绝公开可读的 Unix 私钥与配置。不得将账号令牌放在 URL、命令参数、日志、截图或项目配置中。
 - `PUBLIC_ORIGIN` 是签发链接和总控使用的唯一 HTTPS 源，不带尾斜杠或路径。下游只领取自己在 `APP_KEYS` 中的业务 ID 和独立密钥。该项是编码后的 JSON 字符串。管理员使用 `admin` 与生成的 `ADMIN_PASSWORD`。另行保管 `SIGNING_KEY`，轮换前须考虑现有验证请求和会话失效。
 - 将 `GAS_SECRET` 写入[Google Apps Script 脚本属性](./GoogleAppsScript/README.md)，将正式 Web 应用的 `/exec` 地址写入 `GAS_URL`。首次授权和发布由发信账户持有人操作。
-- 备选通道分别填写 `BREVO_API_KEY` 和 `BREVO_FROM`、`RESEND_API_KEY` 和 `RESEND_FROM`。至少一对可用。未开通的通道不用填。服务器端修改私密凭据后重新发布，再到总控启用。云发布时把本次省略的可选通道密钥置空，避免旧版本绑定继续参与路由。
+- 备选通道分别填写 `BREVO_API_KEY` 和 `BREVO_FROM`、`RESEND_API_KEY` 和 `RESEND_FROM`。正式服务在 Gmail 与备选通道中至少完整配置一个。仅配置备用通道时请同时移除未使用的 `GAS_URL` 和 `GAS_SECRET`。服务器端修改私密凭据后重新发布，再到总控启用。云发布时把本次省略的可选通道密钥置空，避免旧版本绑定继续参与路由。
 - 云端和自托管不共享配置文件。修改已有文件前在工程外备份原件，核对实例名、目标库、来源域名和凭据。启用额外发信服务之前，核对服务商的验证、计费及配额。脚本不自动购买服务，也不验证实际收件质量。
 
 ## 三、<span id="cloud">托管 Worker 与 D1</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
@@ -66,36 +84,66 @@ node 部署/配置/init.mjs cloud "$JEV_CONFIG" https://jobs-email-verification.
 
 ### 3.1、<span id="actions">GitHub Actions 自动部署</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-[Deploy Cloudflare](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml) 使用独立仓库的 main 和同一份 Worker、Web 静态文件、D1 迁移。每次推送先跑 [CI](../.github/workflows/CI.yml)。默认仅验收，自动发布需在本仓显式开启。拉取请求、其他分支与 [Release](../.github/workflows/Release.yml) 不走生产作业。
+[Deploy Cloudflare](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml) 在推送到 `main` 后先对同一提交跑 [CI](../.github/workflows/CI.yml)，通过后分别判断联调、正式与官网是否发布。只需联调 API 时，先启用沙箱和官网，无须 Google 授权。准备好发信通道后再打开正式发布。拉取请求、其他分支和 [Release](../.github/workflows/Release.yml) 不触发生产发布。
 
-**首次接入**
+[工作流源码](../.github/workflows/Deploy.yml) · [运行记录](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml) · [官网](https://jobskits.github.io/JobsEmailVerification/) · [最近发布记录](https://jobskits.github.io/JobsEmailVerification/deployment.json) · [公开接口契约](https://jobskits.github.io/JobsEmailVerification/openapi.json)
 
-1. 在 Cloudflare 开通 workers.dev 子域。默认 Worker 和专用库均叫 `jobs-email-verification`。只向本次目标账户授予 [Workers Scripts Edit](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) 和 [D1 Edit](https://developers.cloudflare.com/d1/) 所需的 API 令牌权限。由工作流从账户子域推导 HTTPS 地址，暂不自动配置自定义域名。
-2. 按[初始化说明](./配置/README.md#create)在工程外生成配置。按[邮件桥说明](./GoogleAppsScript/README.md)授权 Gmail、设置相同的 `GAS_SECRET` 并取得正式 `/exec` 地址。GitHub 不持有 Google 用户令牌，变更 Apps Script 代码后单独发布脚本版本。
-3. 到 [Settings → Environments](https://github.com/JobsKits/JobsEmailVerification/settings/environments) 新建或检查 `production`。选择 Selected branches and tags，只允许 **Branch → main**，可另设审核人。按 [GitHub 环境规则](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)存入下表各项 Environment secrets。只让可信维护者修改 main 和工作流。
-4. 在 Actions → Deploy Cloudflare → Run workflow 中选 main，先选 `doctor`。这会检查配置、归属和打包，不创建库、不迁移、不发布。确认目标后选 `deploy` 正式部署。选 `verify` 时只运行无密钥验收。
-5. 核对 Worker 版本、`/healthz`、`/readyz` 和 `/admin`。用已授权收件箱走通数字码、链接和消费。在[仓库 Actions 变量](https://github.com/JobsKits/JobsEmailVerification/settings/variables/actions)中将 **Repository variable** `JEV_AUTO_DEPLOY` 设为小写 `true`，以后 main 推送验收通过即自动部署。删除或置为 `false` 停止后续自动发布，已在执行的发布不受影响。
+#### 3.1.1、<span id="actions-setup">首次接入与权限</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-| production 中的名称 | 类型与填写方式 |
+- 开通 Cloudflare 账户的 workers.dev 子域。只向目标账户授予 [Workers Scripts Edit](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) 和 [D1 Edit](https://developers.cloudflare.com/d1/) 所需的 API 令牌权限。工作流从账户子域和 Worker 名推导实际 HTTPS 原点，不自动配置自定义域名。
+- 到 [Settings → Environments](https://github.com/JobsKits/JobsEmailVerification/settings/environments) 按需建立 `sandbox` 和 `production`。选择 Selected branches and tags，只允许 **Branch → main**，可另设审核人。按 [GitHub 环境规则](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)分别保存下表的 Environment secrets 与 variables。两套环境使用独立的 Worker、数据库、业务密钥、签名密钥和管理密码。限制可修改 main 与工作流的人员。
+- 按[初始化说明](./配置/README.md#create)分别生成独立配置，仅将对应字段存入下表。沙箱只允许 `JobsEmailVerificationTest`，禁止注入任何发信凭据。正式环境使用 Gmail 时，按[邮件桥说明](./GoogleAppsScript/README.md#setup)授权、保存同值 `GAS_SECRET` 并取得正式 `/exec` 地址。无需把 Google 密码、用户令牌或脚本 ID 放进工作流，Apps Script 变更要单独发布版本。
+- 在 [Settings → Pages](https://github.com/JobsKits/JobsEmailVerification/settings/pages) 启用 GitHub Actions 发布源，检查 `github-pages` 环境允许 main。构建官网只读取公开变量。仅发布作业申请 `pages: write` 与 `id-token: write`，不授予仓库内容写权限。
+
+| 环境中的名称 | 作用与填写方式 |
 | --- | --- |
-| `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` | 两个 Secret，分别为目标账户 ID 和专用 API 令牌 |
-| `APP_KEYS` | Secret，填一层 JSON 对象，键是业务编号，值是独立密钥。从生成文件读取 APP_KEYS 的字符串内容，去掉外层 JSON 编码。不要粘贴整份配置 |
-| `SIGNING_KEY`、`ADMIN_PASSWORD` | 两个 Secret，沿用同一实例的摘要密钥与管理密码，保持稳定 |
-| `GAS_URL`、`GAS_SECRET` | Gmail 主通道的两个 Secret，必须成对配置 |
-| `BREVO_FROM`、`BREVO_API_KEY`、`RESEND_FROM`、`RESEND_API_KEY` | 可选，按通道成对设置 Secret。总计至少配置一个完整通道。删除一对并重新部署将清空该通道在 Worker 的旧值 |
-| `JEV_WORKER_NAME`、`JEV_DB_NAME` | 可选 Environment variables。建议在首次部署前决定名称，同一实例后续保持不变 |
-| `JEV_D1_ID` | 可选 Secret。首次部署若无同名库则留空，自动创建。已有同名专用库且暂无 Worker 时，须先核对库归属和数据，再指定完整 UUID |
+| `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` | 每个 API 环境各设两个 Secret，分别为目标账户 ID 和专用 API 令牌 |
+| `APP_KEYS` | 每个环境各设一个 Secret，填一层 JSON 对象，键是业务编号，值是业务独立密钥。取生成文件中 APP_KEYS 的字符串内容，去掉外层 JSON 编码。不要粘贴整份配置 |
+| `SIGNING_KEY`、`ADMIN_PASSWORD` | 每个环境各设两个 Secret，沿用同一实例的签名密钥与管理密码，保持稳定 |
+| `GAS_URL`、`GAS_SECRET` | 仅 production。Gmail 的两个 Secret 必须成对配置 |
+| `BREVO_FROM`、`BREVO_API_KEY`、`RESEND_FROM`、`RESEND_API_KEY` | 仅 production。按通道成对设置 Secret。正式环境至少完整配置一个通道。删除一对并重新部署将清空该通道在 Worker 的旧值 |
+| `JEV_WORKER_NAME`、`JEV_DB_NAME` | 可选 Environment variables。沙箱 Worker 默认 `jobs-email-verification-test`，正式默认 `jobs-email-verification`，各自的专用库默认同名。沙箱两项必须以 `-test` 结尾，正式两项禁止该后缀。同一实例后续保持不变 |
+| `JEV_D1_ID` | 可选 Secret。首次部署若无同名库留空，由工作流创建。已有同名专用库且暂无 Worker 时，须核对库归属和数据，指定完整 UUID |
+| `JEV_INITIAL_VERSION` | 仅限迁移带 `jev-sandbox-<13 位时间戳>` 标记的既有联调沙箱。核对当前 Worker 版本 UUID 和绑定库后，与 `JEV_D1_ID` 成对设置 Secret。成功迁移后移除这个临时版本值。新建实例和生产环境不填 |
 
-**持续发布与恢复**
+#### 3.1.2、<span id="actions-switches">推送自动发布与手动入口</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-- [部署工作流](../.github/workflows/Deploy.yml)按生产环境串行执行，不取消正在迁移的发布。[执行脚本](./Cloudflare/actions.mjs)在写入前复查 main 的最新提交和在线版本。已发布的 Worker 必须是单版本全量流量、带本仓库标记且 DB 绑定一致。已有本地部署回执的 Worker 请继续走原入口，切换管理方式前另行规划迁移。不要用两套发布器同时维护一个目标。
+在[仓库 Actions 变量](https://github.com/JobsKits/JobsEmailVerification/settings/variables/actions)填写以下 **Repository variables**。开关与公开地址分开设置，填写地址只影响官网探测与展示。删除对应 API 开关或设为 `false` 可停止后续自动发布，不取消正在运行的部署。
+
+| 仓库变量 | 作用 |
+| --- | --- |
+| `JEV_SANDBOX_AUTO_DEPLOY` | 设为小写 `true` 后，main 推送通过验收即发布无发信沙箱 |
+| `JEV_AUTO_DEPLOY` | 设为小写 `true` 后，main 推送通过验收即部署正式 Worker 并迁移正式 D1。两套 API 开关互不依赖 |
+| `JEV_PAGES_ENABLED` | `JobsKits/JobsEmailVerification` 自带官网构建条件。迁移到其他仓库时须设为小写 `true` 并启用 Pages。此变量不能关闭原仓库的官网作业 |
+| `JEV_SANDBOX_ORIGIN` | 联调的公开原点，格式为 `https://<名称-test>.<账户子域>.workers.dev` |
+| `JEV_PRODUCTION_ORIGIN` | 正式的公开原点，格式为 `https://<名称>.<账户子域>.workers.dev`。两项均不带路径或尾斜线，不附加密钥。留空时构建记录标为未配置 |
+
+首次可在 **Actions → Deploy Cloudflare → Run workflow** 选择 main 手动验证。手动模式仅执行所选任务，不受两项 API 自动开关影响。除 `verify` 外均限 main。无人值守的 Actions 遇到缺项会失败，按日志更正 GitHub 环境或仓库配置，再选择对应模式重跑。
+
+| 手动模式 | 验收通过后的行为 |
+| --- | --- |
+| `verify` | 仅无部署密钥的 CI 和发布条件检查 |
+| `sandbox` | 发布[独立沙箱](./Cloudflare/sandbox.mjs)并按官网条件更新站点。只用 `@example.com` 测试地址。首次鉴权创建成功时，按验证方式从 `X-JEV-Sandbox-Code`、`X-JEV-Sandbox-Link` 取得模拟结果。禁止当作真实邮箱归属证明 |
+| `doctor` | 只读体检生产配置、账号、资源归属与打包。配置 Gmail 时做[签名无发信检查](./GoogleAppsScript/README.md#probe)。不建库、不迁移、不发布官网或 Worker |
+| `deploy` | 重新体检后部署生产 Worker、应用 D1 迁移并按官网条件更新站点。不会自动向收件人发信 |
+| `site` | 按官网条件单独刷新页面与部署记录，保持两套 API 原版本 |
+
+#### 3.1.3、<span id="pages">官网与 README 的发布结果</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+- [官网构建脚本](./Cloudflare/pages.mjs)在 main 推送或手动 `site`、`deploy`、`sandbox` 后运行。CI 和发布条件检查须成功，工作流未取消，且仓库满足上表的官网条件。即使某套 API 作业失败或跳过，也能更新官网，显示本次作业结果与线上实际状态。发布前复查 main，旧提交不再覆盖新站点。
+- 公开制品只导出[官网静态资源](../官网/index.html)、[接口契约](../代码/接口契约/openapi.json)、`deployment.json` 与[联调](https://jobskits.github.io/JobsEmailVerification/sandbox.svg)、[正式](https://jobskits.github.io/JobsEmailVerification/production.svg)状态徽标。[项目 README](../README.md)通过链接与徽标展示结果，工作流不会向仓库回写提交。移植时同步核对站点路径、仓库链接和状态徽标地址。
+- 对照运行摘要、官网记录的构建提交和两套 API 各自的线上提交。探测使用 `/healthz` 和 `/readyz`。网络失败时显示未知，旧版本仍可健康运行。正式发布另验 `/admin`。沙箱应显示 `realMail=false`、`delivery=simulated`，管理页返回 404，匿名状态查询返回 401。真实收件、数字码、链接与消费只在另行授权后人工验收。
+
+#### 3.1.4、<span id="actions-recovery">持续发布与恢复</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+- [部署工作流](../.github/workflows/Deploy.yml)按沙箱、生产、官网分别串行发布，不取消正在迁移的作业。[执行脚本](./Cloudflare/actions.mjs)在写入前复查 main 的最新提交和在线版本。已发布的 Worker 必须是单版本全量流量、带本仓库对应环境标记且 DB 绑定一致。除上表明确支持的旧沙箱迁移，已有本地部署回执的 Worker 请继续走原入口，切换管理方式前另行规划迁移。不要用两套发布器同时维护一个目标。
 - 对已有库，先核实 [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) 恢复点并记录 UTC 时间，再执行增量迁移。公开日志和制品不保存数据库导出、回执密钥、配置文件或书签。迁移须向后兼容。首次建库后如中断，先核对库的 UUID，再配置 `JEV_D1_ID` 重试。
 - 迁移失败会阻止 Worker 发布。发布后的版本、绑定或 HTTPS 检查失败会使作业失败，线上资源可能已变化。先关闭自动发布，核对 Cloudflare 的实际版本和数据库状态。优先修复代码后重新发布或回滚至兼容的已知版本。需恢复数据库时先停止写入、确认恢复窗口及数据损失，再按下文人工恢复。工作流没有删除、归零、强制接管或自动回退数据库的入口。
-- 工作流仅部署 Cloudflare 侧。三平台自托管、脚本授权、撤销失效令牌及生产数据操作保留人工入口。健康检查不会向真实收件人发信。
+- 工作流负责 Cloudflare 与 GitHub Pages。三平台自托管、脚本授权、撤销失效令牌及生产数据操作保留人工入口。健康检查不会向真实收件人发信。
 
 ## 四、<span id="server">自托管服务器</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 
-从根目录生成另一份独立配置，例如
+手工部署时，从根目录生成另一份独立配置。
 
 ```shell
 export JEV_CONFIG="$HOME/JEV-private/server.json"
@@ -108,6 +156,8 @@ node 部署/配置/init.mjs server "$JEV_CONFIG" https://verify.example.com Jobs
 - 自托管不是多副本集群。请在独立受控目录提供同机持久磁盘，预留主库、日志、版本与备份空间。吞吐、CPU、内存、带宽、可用空间与公网延迟需按业务负载另验。运行版本由根清单与 Node.js 内置 SQLite 决定，可用 `node -p process.versions.sqlite` 查看。
 
 ## 五、<span id="operations">恢复、归零与反部署</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
+
+双击反部署或归零时，使用原账户和同一实例目录。未指定外部配置或目标时，脚本识别已保存的向导配置，同时找到云端和本机配置会先让你选择目标。使用外部配置时，沿用原来的 `JEV_HOME`、`JEV_INSTANCE`、`JEV_CONFIG` 并显式指定 `--target server` 或 `--target cloud`。反部署、归零和回滚都要核对原回执、明确输入大写 `YES`，不接受 `--yes`。仅使用 Actions 发布的资源请遵循[持续发布与恢复](#actions-recovery)。
 
 `JEV_HOME` 选取项目外、当前用户私有的绝对目录，按 `目标/JEV_INSTANCE` 隔离部署回执、运行日志、二维码和备份。实例内 Configurations 按摘要保存对应版本的私有 JSON 快照。这里及备份目录均含明文凭据，必须用独立账户和加密磁盘保护。备份取已部署凭据，云端回滚时切换到对应版本摘要。旧版本退役后由运维核对保留策略再处置。实例名默认 `default`。不同目标与账号不要复用回执。每次操作核对实例和当前版本，变更期间停用其它写入者。不要直接删除锁来解决正在运行的会话。
 

@@ -9,6 +9,7 @@
 
 - [🔥 前言](#%E5%89%8D%E8%A8%80)
 - [一、生成](#create)
+  - [1.1、双击部署向导](#wizard)
 - [二、填入实际参数](#settings)
 - [三、只读预检](#inspect)
 
@@ -19,7 +20,7 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-在项目根执行。只生成密钥与配置，不调用云服务。先准备仅部署者能读写的独立目录，每个实例独立保存配置。已有文件会拒绝覆盖。
+首次部署可直接用[双击向导](#wizard)。手动生成时在项目根执行 [init.mjs](./init.mjs)，此命令只生成密钥与配置，不调用云服务。先准备仅部署者能读写的独立目录，每个实例独立保存配置。已有文件会拒绝覆盖。
 
 ## 一、<span id="create">生成</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
@@ -36,6 +37,18 @@ Windows PowerShell 自托管示例。文件 ACL 限制为部署账号。首次�
 $env:JEV_CONFIG = Join-Path $env:LOCALAPPDATA 'JEV\production.json'
 node 部署/配置/init.mjs server $env:JEV_CONFIG https://verify.example.com JobsIM JobsOCR
 ```
+
+### 1.1、<span id="wizard">双击部署向导</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+保留完整工程目录，选用 [MacOS](../MacOS/README.md)、[Linux](../Linux/README.md) 或 [WindowsOS](../WindowsOS/README.md) 的部署快捷入口。无参数时进入[同一向导](./wizard.mjs)，按回车开始。先检查源码和工具链，缺少依赖时按提示准备，工具与运行配置保存在工程外。自动化调用要显式传入 `--deploy --target server --yes` 或 `--deploy --target cloud --yes` 并提前备好配置。
+
+- 首次运行时可输入多个用空格分隔的业务编号，直接回车使用 `JobsEmailVerificationTest`。向导生成独立业务密钥、签名密钥、管理员 `admin` 的密码和脚本密钥。凭据保存在终端提示的 `JEV_HOME/<server 或 cloud>/<JEV_INSTANCE 或 default>/instance.json`，请单独备份。下游只领自己的业务密钥。
+- 自托管默认仅在 `https://127.0.0.1:8443` 联调。向导用 [**OpenSSL**](https://www.openssl.org/) 生成有效期 30 天的自签证书，不改系统信任。缺少工具时可指定可执行文件绝对路径或提供本机证书。访问端须单独信任该证书。正式使用请填写可达的 HTTPS 原点、监听 IP 和证书链、私钥的 PEM 文件绝对路径。默认监听回环地址，前置网关、防火墙、域名解析和公网连通性需另行核对。
+- 若要手动发布云端，向同一入口传入 `--wizard --target cloud`，按[云端步骤](../README.md#cloud)准备账户和权限。令牌隐藏输入，只供当前进程和部署工具使用。向导只读检查账户、子域和资源归属，遇到未登记的专用数据库须自行核对其 ID。需要更换账户时，请用独立实例。
+- 根据[发信授权步骤](../GoogleAppsScript/README.md#setup)把私有文件中的 `GAS_SECRET` 填入同名脚本属性，使用发件账户运行 `checkMailAccess` 并授权。返回向导粘贴正式 `/exec` 地址，密钥提示时按回车。已有脚本也可在此隐藏输入其原密钥。[发信体检](./mail-check.mjs)签名检查 Gmail 授权和配额，不给任何收件人发信。若已另配备用通道，仅校验备用通道配置格式。
+- 输入不合规、端口冲突、体检或网络失败时，按提示更正或修复后回车重试。Ctrl+C 取消。取消前已创建的私有文件会保留。设置了外部 `JEV_CONFIG` 时，修复原文件或另填配置绝对路径，向导不会重写外部文件。
+- 最后核对目标和实例，输入大写 `YES` 才部署。写入阶段出错会停止，先检查日志、回执及实际状态再操作。就绪后终端显示访问入口。自托管在前台运行，关窗会停服。再部署会复用同一实例的配置。
+- [反部署、回滚与归零](../README.md#operations)均需匹配原部署回执并手动确认，不能使用 `--yes`。双击维护入口时若同一实例有两套向导配置，先选择目标。自托管按提示选择数据策略。云端反部署会先备份再移除 Worker，保留 D1，另行归零前须确认写入者已停。使用外部配置时请指定原路径和目标。
 
 ## 二、<span id="settings">填入实际参数</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 

@@ -39,7 +39,16 @@ async function route(ctx) {
   const url = new URL(request.url)
   const path = url.pathname
   const get = request.method === 'GET'
-  if (path === '/healthz' && get) return Response.json({ok:true,service:'JobsEmailVerification',version:'1.0.0'})
+  // 只有公开探针允许官网跨源读取，管理和业务接口仍沿用原来的同源检查。
+  const probeHeaders = { Vary:'Origin' }
+  const site = env.JEV_SITE_ORIGIN || 'https://jobskits.github.io'
+  if (request.headers.get('origin') === site && /^https:\/\/[a-z0-9][a-z0-9-]{0,38}\.github\.io$/.test(site)) {
+    probeHeaders['Access-Control-Allow-Origin'] = site
+  }
+  if (path === '/healthz' && get) {
+    return Response.json({ok:true,service:'JobsEmailVerification',version:'1.0.0',
+      deployment:env.JEV_COMMIT || undefined},{headers:probeHeaders})
+  }
   if (get && files.has(path)) {
     return env.ASSETS.fetch(new Request(new URL('/' + files.get(path), url)))
   }
@@ -52,7 +61,7 @@ async function route(ctx) {
     const config = await routing(ctx)
     const ready = candidates(config).length > 0
     return Response.json({ok:ready,database:'ready',delivery:ready ? 'configured':'unavailable'},
-      {status:ready ? 200 : 503})
+      {status:ready ? 200 : 503,headers:probeHeaders})
   }
   requireThat(methods.has(path), 404, 'not_found')
   requireThat(methods.get(path) === request.method, 405, 'method_not_allowed')

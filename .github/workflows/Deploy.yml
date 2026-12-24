@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'verify 只跑 CI，doctor 只读核对云环境，deploy 正式发布'
+        description: 'verify 只跑 CI，doctor 体检，sandbox 更新联调，deploy 发布正式，site 仅官网'
         type: choice
         required: true
         default: verify
-        options: [verify, doctor, deploy]
+        options: [verify, doctor, sandbox, deploy, site]
 
 permissions:
   contents: read
@@ -45,13 +45,53 @@ jobs:
             exit 1
           fi
           case "$mode" in
-            verify) note='仅验收。生产发布未执行。自动发布由仓库变量 JEV_AUTO_DEPLOY=true 开启。' ;;
+            verify) note='未发布生产服务。推送时官网和联调环境按各自的发布条件处理。' ;;
+            sandbox) note='仅更新隔离联调 Worker 与官网，禁止真实发信。' ;;
+            site) note='仅构建和发布官网，保留 API 版本。' ;;
             doctor) note='只读检查生产配置和云端归属，不发布。' ;;
             deploy) note='通过检查后部署生产 Worker 并迁移 D1。' ;;
             *) exit 1 ;;
           esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "$note" >> "$GITHUB_STEP_SUMMARY"
+
+  sandbox:
+    name: Cloudflare · 联调沙箱
+    needs: [verify, plan]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (needs.plan.outputs.mode == 'sandbox' || (github.event_name == 'push' && vars.JEV_SANDBOX_AUTO_DEPLOY == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: sandbox
+    concurrency:
+      group: jev-cloudflare-sandbox
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: 准备锁定的沙箱工具
+        run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
+      - name: 更新独立沙箱，验证无发信及隔离约束
+        env:
+          JEV_MODE: sandbox
+          JEV_INITIAL_VERSION: ${{ secrets.JEV_INITIAL_VERSION }}
+          JEV_WORKER_NAME: ${{ vars.JEV_WORKER_NAME }}
+          JEV_DB_NAME: ${{ vars.JEV_DB_NAME }}
+          JEV_D1_ID: ${{ secrets.JEV_D1_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          APP_KEYS: ${{ secrets.APP_KEYS }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: node 部署/Cloudflare/actions.mjs
 
   production:
     name: Cloudflare · ${{ needs.plan.outputs.mode }}
@@ -95,3 +135,66 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM: ${{ secrets.RESEND_FROM }}
         run: node 部署/Cloudflare/actions.mjs
+
+  site:
+    name: 构建官网与公开部署记录
+    needs: [verify, plan, sandbox, production]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.verify.result == 'success' && needs.plan.result == 'success' &&
+      (github.event_name == 'push' || contains(fromJSON('["site","deploy","sandbox"]'), inputs.mode)) &&
+      (github.repository == 'JobsKits/JobsEmailVerification' || vars.JEV_PAGES_ENABLED == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: 仅导出公开资源，检查两套 API 的实际状态
+        env:
+          JEV_SANDBOX_ORIGIN: ${{ vars.JEV_SANDBOX_ORIGIN }}
+          JEV_PRODUCTION_ORIGIN: ${{ vars.JEV_PRODUCTION_ORIGIN }}
+          SANDBOX_RESULT: ${{ needs.sandbox.result }}
+          PRODUCTION_RESULT: ${{ needs.production.result }}
+        run: node 部署/Cloudflare/pages.mjs "$RUNNER_TEMP/public-site"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/public-site
+
+  pages:
+    name: 发布 GitHub Pages
+    needs: site
+    if: ${{ !cancelled() && needs.site.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: jev-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: 只发布 main 当前提交
+        id: head
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$current" == "$GITHUB_SHA" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main 已更新，保留较新版本。" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - id: publish
+        if: steps.head.outputs.publish == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
