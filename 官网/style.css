@@ -82,7 +82,7 @@ h2{font-size:clamp(24px,2.15vw,31px);letter-spacing:-.045em;line-height:1.25}
 .caption{margin-top:11px}
 .address{font-size:14px;gap:10px}
 .address button{width:32px;height:32px;flex-shrink:0;color:var(--sub);border-radius:6px}
-.external{gap:20px;font:13px/1.7 var(--mono);color:var(--sub)}
+.external{flex-wrap:wrap;gap:4px 20px;font:13px/1.7 var(--mono);color:var(--sub)}
 .external a:hover{text-decoration:underline}
 .checks{display:grid;gap:6px}
 .checks>div{justify-content:space-between;gap:10px}
@@ -164,7 +164,7 @@ main [tabindex],main button,main a,pre{scroll-margin-top:72px}
   .checks{font-size:12px}
   .server{padding:15px 28px 15px 15px}
   .address{font-size:12px;gap:4px}
-  .external{gap:12px}
+  .external{gap:4px 12px}
   .build{font-size:13px}
 }
 @media(max-width:360px){

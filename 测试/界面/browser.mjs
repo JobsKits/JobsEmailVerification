@@ -43,6 +43,69 @@ const faults = [];
 const browser = await chromium.launch({ channel: process.env.JEV_BROWSER || 'chrome', headless: true });
 const ctx = await browser.newContext({ locale: 'zh-CN', viewport: { width: 1440, height: 960 }, serviceWorkers: 'block' });
 
+// 官网与后台分属不同来源。拦截全部外部请求，确认只有公开探针可跨域。
+async function checkPublicSite() {
+  const site = 'https://docs.invalid/';
+  const root = new URL('../../官网/', import.meta.url);
+  const address = ['https://example-test.demo.workers.dev', 'https://example.demo.workers.dev'];
+  const sha = 'a'.repeat(40);
+  const checked = [];
+  const context = await browser.newContext({ locale:'zh-CN', serviceWorkers:'block' });
+  try {
+    const home = await context.newPage();
+    home.setDefaultTimeout(5000);
+    home.on('pageerror', error => faults.push(error.message));
+    await context.route('**/*', async route => {
+      const req = route.request();
+      const u = new URL(req.url());
+      const file = u.pathname.slice(1) || 'index.html';
+      const index = address.indexOf(u.origin);
+      if (req.method() === 'GET' && !req.headers().authorization && !req.headers().cookie) {
+        if (u.origin + '/' === site) {
+          if (['index.html','mark.svg','style.css','main.js','locale.js'].includes(file)) {
+            return route.fulfill({ path:fileURLToPath(new URL(file, root)) });
+          }
+          if (file === 'deployment.json') {
+            const instance = origin => ({ origin, healthy:true, deployedSha:sha });
+            return route.fulfill({ json:{ sha, builtAt:new Date().toISOString(),
+              sandbox:instance(address[0]), production:instance(address[1]) } });
+          }
+        } else if (index >= 0 && ['healthz','readyz'].includes(file)) {
+          checked.push(req.url());
+          return route.fulfill({ headers:{ 'access-control-allow-origin':new URL(site).origin },
+            json:{ ok:true, service:'JobsEmailVerification', database:'ready',
+              sandbox:index === 0, realMail:index !== 0, delivery:index === 0 ? 'simulated' : 'configured' } });
+        }
+      }
+      faults.push('官网请求超出只读公开资源范围');
+      return route.abort();
+    });
+    await home.goto(site);
+    await home.locator('#revision').waitFor();
+    assert.equal(await home.locator('.external a[href$="/admin"]').getAttribute('href'), address[1] + '/admin');
+    assert.deepEqual(checked, []);
+    await home.locator('#check').click();
+    await home.locator('.now[data-state=good]').nth(1).waitFor();
+    assert.deepEqual(checked.sort(), address.flatMap(a => [a+'/healthz',a+'/readyz']).sort());
+    for (const width of [1280, 390, 320]) {
+      await home.setViewportSize({ width, height:844 });
+      await home.locator('nav a[href="#deploy"]').click();
+      await home.waitForFunction(() => window.scrollY > 0);
+      assert.equal(await home.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    for (const method of ['send','verify','status','consume','confirm']) {
+      await home.locator('#tab-' + method).click();
+      assert.ok((await home.locator('#snippet').textContent()).includes('/v1/email/' + method));
+    }
+    await home.locator('#end').click();
+    await home.locator('#end:disabled').waitFor();
+    await home.locator('#start').click();
+    await home.locator('#start:disabled').waitFor();
+  } finally {
+    await context.close();
+  }
+}
+
 // Intercept the entire browser context, including assets. Never forward a request to the network.
 await ctx.route('**/*', async route => {
   const request = route.request();
@@ -266,8 +329,9 @@ try {
   await at('#submit').click();
   await at('#submit').waitFor({ state: 'hidden' });
   assert.equal(await at('#title').textContent(), '链接已失效或不完整');
+  await checkPublicSite();
   assert.deepEqual(faults, []);
-  console.log('PASS · Chromium ' + browser.version() + ' · login / session / routing / revision / polling / search / locales / themes / mobile / confirmation');
+  console.log('PASS · Chromium ' + browser.version() + ' · login / session / routing / revision / polling / search / locales / themes / mobile / confirmation / public site');
 } finally {
   if (faults.length) console.error(faults);
   await browser.close();

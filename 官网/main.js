@@ -148,6 +148,11 @@
   for (const key of servers) {
     const row = $('server').content.firstElementChild.cloneNode(true);
     $('servers').append(row);
+    if (key === 'production') {
+      const admin = row.querySelector('.external a').cloneNode(true);
+      admin.firstChild.textContent = '/admin';
+      row.querySelector('.external').append(admin);
+    }
     states[key] = { row,origin:null,result:'unchecked' };
   }
 

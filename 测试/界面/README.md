@@ -1,4 +1,4 @@
-# JobsEmailVerification · 总控后台与邮件确认回归
+# JobsEmailVerification · 总控后台、邮件确认与官网回归
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
@@ -19,7 +19,9 @@
 
 ## 🔥 <span id="前言">前言</span>
 
-[浏览器用例](./browser.mjs)用隔离的 [**Playwright**](https://playwright.dev/) 上下文访问测试域名。所有页面和请求都通过进程内的 [服务入口](../../代码/项目代码/后端/Worker/index.js) 处理，沿用真实请求校验、会话、路由、响应安全策略和内存 [**SQLite**](https://sqlite.org/) 数据库。测试随机生成凭据，模拟邮件投递与故障，不读取部署配置，不发送外部邮件。
+[浏览器用例](./browser.mjs)用隔离的 [**Playwright**](https://playwright.dev/) 上下文访问测试域名。后台与确认页请求通过进程内的 [服务入口](../../代码/项目代码/后端/Worker/index.js) 处理，沿用真实请求校验、会话、路由、响应安全策略和内存 [**SQLite**](https://sqlite.org/) 数据库。测试随机生成凭据，模拟邮件投递与故障，不读取部署配置，不发送外部邮件。
+
+[官网](../../官网/index.html)使用独立浏览器上下文和本地静态资源，模拟两套 API。验证只有正式卡片提供总控入口，手动检测只读两端的存活与就绪状态，不携带鉴权头和 Cookie。覆盖五个接口示例、页面跳转与 320、390、1280 宽度。
 
 ## 一、<span id="run">运行方法</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
