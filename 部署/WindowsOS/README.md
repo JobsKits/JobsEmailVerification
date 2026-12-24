@@ -1,0 +1,83 @@
+# JobsEmailVerification · [**WindowsOS**](https://learn.microsoft.com/windows-server/) 部署
+
+![Jobs出品，必属精品](https://picsum.photos/1500/400)
+
+<!-- jobs-toc:start -->
+<!-- jobs-toc:source {"v":2,"token":"[toc]"} -->
+<details>
+<summary>📚 目录（点击展开 / 收起）</summary>
+
+- [🔥 前言](#%E5%89%8D%E8%A8%80)
+- [一、环境与操作](#steps)
+- [二、流程与回收](#flow)
+- [三、托管已登记的自有服务器版本](#managed)
+
+</details>
+<!-- jobs-toc:end -->
+
+---
+
+## 🔥 <span id="前言">前言</span>
+
+使用[部署快捷入口](./部署（快捷入口）.cmd)，它只转交[唯一实施脚本](./Deploy.ps1/Deploy.ps1)。[反部署](./反部署（快捷入口）.cmd)和[数据库数据归零](./数据库数据归零（快捷入口）.cmd)分别传入独立动作。默认目标是云端，维护服务器须指定 `--target server`。
+
+系统 PowerShell 5.1 或新版宿主，面向 Windows Server 2025、Windows 10/11 原生 x64 与 arm64。默认状态根为 `%LOCALAPPDATA%\JobsEmailVerification`。入口不修改执行策略。脚本被策略拦截时请使用获准的签名分发版本。 上述均为脚本面向的目标，原生实测范围另见[部署回归](../../测试/部署/README.md)。
+
+## 一、<span id="steps">环境与操作</span> <a href="#前言" style="font-size:17px; color:green;">🔼</a> <a href="#🔚" style="font-size:17px; color:green;">🔽</a>
+
+要求 [**Node.js**](https://nodejs.org/) 24 以上及 npm、[**fzf**](https://github.com/junegunn/fzf) 和受控网络。`--prepare` 可补齐私有 Node 工具链，交互选择器单独提供。缺少必要工具、关闭输入或未获授权时停止。工具版本按[源码锁](../../package-lock.json)固定。若交互，空回车继续，↑↓ 选择，回车确认，Esc 或 Ctrl+C 取消，高危变更再次输入精确大写 `YES`。
+
+从工程根目录运行 PowerShell，先用 `New-Item -ItemType Directory -Path (Join-Path $HOME "JEV-private")` 准备独立目录。将 NTFS ACL 限于运行账户。通过 `node 部署/配置/init.mjs cloud "$HOME/JEV-private/cloud.json" https://jobs-email-verification.example.workers.dev JobsIM JobsOCR` 替换域名生成配置。 先执行检查与准备，按[云端配置](../README.md#cloud)完成账号授权与 Gmail 绑定后，再执行体检和部署。示例分步执行，失败时先排查。
+
+```powershell
+$env:JEV_CONFIG=Join-Path $HOME 'JEV-private\cloud.json'
+$entry='.\部署\WindowsOS\部署（快捷入口）.cmd'
+& $entry --check
+& $entry --prepare --target cloud
+& $entry --doctor --target cloud
+& $entry --deploy --target cloud
+```
+
+自有服务器将生成命令、配置路径中的 `cloud` 换为 `server`，域名使用实际 HTTPS 源，所有 `--target` 均选择 `server`。按[自托管说明](../README.md#server)配置 TLS、主机、监听端口和数据库。关闭运行终端会停止前台实例，长期托管改用本页最后一节。
+
+
+## 二、<span id="flow">流程与回收</span> <a href="#前言" style="font-size:17px; color:green;">🔼</a> <a href="#🔚" style="font-size:17px; color:green;">🔽</a>
+
+```mermaid
+flowchart TD
+  A["WindowsOS 快捷入口"] --> B{"操作"}
+  B -->|静态检查| C["只读返回"]
+  B -->|准备| D["检查或安装用户级 Node 和锁定工具"]
+  B -->|发布| E["审阅目标、配置与依赖"]
+  D -->|失败| X["停止，记录原因"]
+  E -->|取消或失败| X
+  E -->|云端| F["核对账号、版本和 D1"]
+  F --> G["试打包、新建或绑定、迁移、一次发布"]
+  E -->|服务器| H["交接旧实例、备份与快照"]
+  H --> I["启动 HTTPS 并迁移 SQLite"]
+  G --> J{"健康、就绪与管理端"}
+  I --> J
+  J -->|失败| X
+  J -->|通过| K["显示入口与回执"]
+  B -->|反部署或归零| L{"核对归属及确认"}
+  L -->|取消| X
+  L -->|通过| M["按策略备份和处理，保留共享资源"]
+```
+
+升级重复 `--deploy`。查询使用 `--status`。核对[完整参数与恢复手册](../README.md#operations)再执行 `--backup`、`--rollback`、`--reset` 或 `--undeploy`。回滚不降级数据库。保留 `JEV_HOME` 里的日志、备份、回执及单独保管的密钥。TLS 失败时检查证书、SAN 和 CA，端口冲突先确认进程归属。公网探测、服务单元和真实发信需各自验证。
+
+## 三、<span id="managed">托管已登记的自有服务器版本</span> <a href="#前言" style="font-size:17px; color:green;">🔼</a> <a href="#🔚" style="font-size:17px; color:green;">🔽</a>
+
+使用独立普通账户建立计划任务，将下列内容保存为该账户私有的 `Run-JEV.ps1`。替换实际路径并复用前台部署时的实例账户，按组织签名规则分发。不要保存密码或 Cloudflare Token 到任务参数。
+
+```powershell
+$env:JEV_CONFIG='C:\Private\JEV\server.json'
+$env:JEV_NODE='C:\Program Files\nodejs\node.exe'
+$entry='C:\Services\JobsEmailVerification\部署\WindowsOS\Deploy.ps1\Deploy.ps1'
+& $entry --target server --serve
+exit $LASTEXITCODE
+```
+
+任务操作使用 `powershell.exe`，参数为 `-NoProfile -File "C:\Private\JEV\Run-JEV.ps1"`。仅在部署完成、已停止前台实例后启用。触发器按实际选择开机或登录。禁止并行启动，允许按失败重试，取消任务时先检查服务已停、端口已释放和实例锁已撤销。重启或删除任务使用任务计划程序。强制终止后若有遗锁，先核对实际进程，不自动清理。
+
+<a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

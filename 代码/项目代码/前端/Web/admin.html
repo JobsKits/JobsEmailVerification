@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>邮箱验证总控 · JobsEmailVerification</title>
+  <script src="/locale.js"></script>
+  <link rel="stylesheet" href="/console.css">
+  <script defer src="/admin.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip" data-text="skip"></a>
+  <header class="mast">
+    <div class="wrap">
+      <div class="brand"><i class="stamp" aria-hidden="true"></i>JobsEmailVerification</div>
+      <div id="tools">
+        <button type="button" id="theme" class="tool" aria-haspopup="menu" aria-expanded="false" aria-controls="picker">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
+          <span data-text="theme"></span>
+        </button>
+        <button type="button" id="language" class="tool" aria-haspopup="menu" aria-expanded="false" aria-controls="picker">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+          <span data-text="language"></span>
+        </button>
+        <div id="picker" role="menu" inert></div>
+        <button type="button" id="logout" data-text="logout" hidden></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <p id="checking" role="status" data-text="checking"></p>
+    <section id="gate" class="letter" hidden>
+      <i class="stamp" aria-hidden="true"></i>
+      <h1 data-text="console"></h1>
+      <form id="login" method="post" autocomplete="off">
+        <label><span data-text="account"></span>
+          <input name="username" autocomplete="username" spellcheck="false" autocapitalize="none" value="admin" required maxlength="100">
+        </label>
+        <label><span data-text="password"></span>
+          <input name="password" type="password" autocomplete="current-password" required maxlength="512">
+        </label>
+        <p id="loginError" class="bad" role="alert"></p>
+        <button class="primary" data-text="login"></button>
+      </form>
+    </section>
+
+    <div id="console" hidden>
+      <div class="heading">
+        <h1 data-text="console"></h1>
+        <div class="poll">
+          <span id="asOf"></span>
+          <button type="button" id="refresh">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>
+            <span data-text="refresh"></span>
+          </button>
+        </div>
+      </div>
+      <p id="warning" role="alert" class="notice bad"></p>
+      <div class="summary">
+        <div><span data-text="primary"></span><strong id="preferred"></strong></div>
+        <div><span data-text="next"></span><strong id="next"></strong></div>
+        <div><span data-text="latest"></span><strong id="latest"></strong></div>
+      </div>
+      <section class="route">
+        <form id="routing" autocomplete="off">
+          <div class="section-heading">
+            <h2 data-text="routing"></h2>
+            <label class="switch"><span data-text="automatic"></span><input id="auto" type="checkbox" role="switch"></label>
+          </div>
+          <p class="sub" id="order"></p>
+          <div class="columns" aria-hidden="true">
+            <span data-text="primary"></span>
+            <span data-text="enabled"></span>
+            <span data-text="status"></span>
+            <span data-text="usage"></span>
+            <span data-text="limit"></span>
+            <span data-text="lastResult"></span>
+          </div>
+          <div id="channels"></div>
+          <div class="actions">
+            <p id="feedback" role="status"></p>
+            <div>
+              <button id="reset" type="button" data-text="revert"></button>
+              <button id="save" class="primary" data-text="save"></button>
+            </div>
+          </div>
+        </form>
+      </section>
+      <div class="records">
+        <section>
+          <h2 data-text="apps"></h2>
+          <p class="sub" data-text="today"></p>
+          <div id="apps"></div>
+        </section>
+        <section>
+          <div class="section-heading">
+            <h2 data-text="events"></h2>
+            <input type="search" id="search" autocomplete="off" spellcheck="false">
+          </div>
+          <div id="events"></div>
+        </section>
+      </div>
+    </div>
+    <noscript>请启用 JavaScript。Enable JavaScript to continue.</noscript>
+  </main>
+</body>
+</html>

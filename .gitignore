@@ -1,0 +1,24 @@
+# 机器本地依赖、构建和工具缓存
+node_modules/
+.wrangler/
+.build/
+.codegraph/
+.agents/
+.DS_Store
+# 调试、配置、实例状态、凭据及备份只留在部署机
+.dev.vars*
+.env*
+*.local.json*
+*.sqlite*
+*.db
+*.db-*
+*.log
+*.key
+*.pem
+*.p12
+*.pfx
+.deploy/
+.clasp.json
+# 本地验收材料及打包结果
+.项目相关报告/
+发布包/

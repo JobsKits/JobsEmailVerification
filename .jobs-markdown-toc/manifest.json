@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "files": [
+    ".github/Distribution/README.md",
+    "AGENTS.md",
+    "README.md",
+    "TODO/TODO.md",
+    "代码/README.md",
+    "代码/接入示例/README.md",
+    "代码/接口契约/README.md",
+    "代码/项目代码/README.md",
+    "测试/README.md",
+    "测试/服务/README.md",
+    "测试/界面/README.md",
+    "测试/联调/README.md",
+    "测试/邮件/README.md",
+    "测试/部署/README.md",
+    "部署/GoogleAppsScript/README.md",
+    "部署/Linux/README.md",
+    "部署/Linux/【Linux】部署.sh/README.md",
+    "部署/MacOS/README.md",
+    "部署/MacOS/【MacOS】部署.command/README.md",
+    "部署/README.md",
+    "部署/WindowsOS/Deploy.ps1/README.md",
+    "部署/WindowsOS/README.md",
+    "部署/配置/README.md",
+    "需求/README.md",
+    "需求/项目需求与开发评审/README.md",
+    ".jobs-markdown-toc/README.md"
+  ],
+  "countOnly": []
+}

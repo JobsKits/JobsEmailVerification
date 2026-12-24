@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=JobsEmailVerification 数据库数据归零
+TryExec=/bin/bash
+Exec=/bin/bash -c "case \\"\\$1\\" in /*) ;; *) exit 1;; esac; dir=\\$(dirname -- \\"\\$1\\") || exit 1; exec /bin/bash \\"\\$dir/数据库数据归零（快捷入口）.sh\\"" jobs-jev %k
+Terminal=true
+Categories=Development;

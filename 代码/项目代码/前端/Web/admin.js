@@ -1,0 +1,423 @@
+(() => {
+  'use strict';
+
+  const { t, request } = window.JobsUI;
+  const byId = id => document.getElementById(id);
+  const brands = { gmail: 'Gmail', brevo: 'Brevo', resend: 'Resend' };
+  const ids = Object.keys(brands);
+  const route = byId('routing');
+  const login = byId('login');
+  const controls = new Map();
+  const summary = byId('console');
+  const empty = '—';
+  let snapshot;
+  let revision;
+  let dirty = false;
+  let busy = false;
+  let stale = false;
+  let conflict = false;
+  let notice = '';
+  let loginError = '';
+  let feedback = '';
+
+  const node = (tag, value, className) => {
+    const el = document.createElement(tag);
+    if (value != null) el.textContent = value;
+    if (className) el.className = className;
+    return el;
+  };
+
+  function date(value, withDate = false) {
+    const format = { timeStyle: 'medium' };
+    if (withDate) format.dateStyle = 'short';
+    return new Intl.DateTimeFormat(document.documentElement.lang, format).format(new Date(value));
+  }
+
+  function number(value) {
+    return value.toLocaleString(document.documentElement.lang);
+  }
+
+  function status(c) {
+    if (!c.configured) return 'missing';
+    if (!c.enabled) return 'disabled';
+    if (c.blockedUntil) return 'blocked';
+    if (c.used >= c.limit) return 'quota';
+    return 'ready';
+  }
+
+  function tone(code) {
+    if (['sent', 'consumed', 'verified', 'ready', 'updated'].includes(code)) return 'good';
+    if (['quota', 'blocked', 'unknown', 'fallback'].includes(code)) return 'warn';
+    if (['unavailable', 'rejected', 'failed', 'locked'].includes(code)) return 'bad';
+    return 'sub';
+  }
+
+  function result(code) {
+    const text = code ? t(code) : empty;
+    return node('span', text, tone(code));
+  }
+
+  function labelled(key, input, style = '') {
+    const label = node('label', '', style);
+    const text = node('span');
+    text.dataset.text = key;
+    text.textContent = t(key);
+    label.append(text, input);
+    return label;
+  }
+
+  function addChannel(id) {
+    const row = node('div', '', 'channel');
+    const primary = node('input');
+    primary.type = 'radio';
+    primary.name = 'primary';
+    primary.value = id;
+    const name = node('label', '', 'name');
+    name.append(primary, brands[id]);
+    const enabled = node('input');
+    enabled.type = 'checkbox';
+    enabled.name = id + '-enabled';
+    enabled.setAttribute('role', 'switch');
+    const limit = node('input');
+    Object.assign(limit, { type: 'number', name: id + '-limit', inputMode: 'numeric',
+      min: '1', max: '100000', step: '1', required: true });
+    const health = node('div');
+    const usage = node('div', '', 'usage');
+    const meter = node('progress');
+    const used = node('span');
+    const description = node('span', t('usage'), 'sub');
+    description.dataset.text = 'usage';
+    usage.append(description, used, meter);
+    const last = node('div', '', 'last');
+    const caption = node('span', '', 'sub');
+    caption.dataset.text = 'lastResult';
+    caption.textContent = t('lastResult');
+    const value = node('span');
+    last.append(caption, value);
+    row.append(name, labelled('enabled', enabled, 'switch'), health, usage, labelled('limit', limit), last);
+    byId('channels').append(row);
+    controls.set(id, { row, primary, enabled, limit, health, meter, used, value });
+  }
+
+  function editOrder() {
+    const first = route.elements.primary.value;
+    const order = [first];
+    if (byId('auto').checked) order.push(...ids.filter(id => id !== first));
+    const active = order.filter(id => controls.get(id).enabled.checked &&
+      snapshot.channels.find(c => c.id === id).configured);
+    byId('order').textContent = t('order') + '  ' + (active.map(id => brands[id]).join(' → ') || t('offline'));
+    for (const c of controls.values()) c.row.classList.toggle('chosen', c.primary.checked);
+  }
+
+  function drawChannels() {
+    if (!dirty) {
+      revision = snapshot.revision;
+      byId('auto').checked = snapshot.auto;
+    }
+    for (const c of snapshot.channels) {
+      const ui = controls.get(c.id);
+      if (!dirty) {
+        ui.enabled.checked = c.enabled;
+        ui.primary.checked = c.id === snapshot.primary;
+        if (ui.limit.valueAsNumber !== c.limit) ui.limit.value = c.limit;
+      }
+      for (const key of ['primary', 'enabled', 'limit']) {
+        ui[key].setAttribute('aria-label', brands[c.id] + ' ' + t(key));
+      }
+      ui.primary.disabled = !c.configured;
+      ui.enabled.disabled = !c.configured;
+      ui.meter.setAttribute('aria-label', brands[c.id] + ' ' + t('usage'));
+      ui.meter.max = c.limit;
+      ui.meter.value = c.used;
+      ui.used.textContent = number(c.used) + ' / ' + number(c.limit);
+      ui.meter.className = c.used >= c.limit ? 'warn' : '';
+      const health = stale ? 'unknown' : status(c);
+      ui.health.replaceChildren(node('span', t(health), 'status ' + tone(health)));
+      if (health === 'blocked') ui.health.append(node('small', date(c.blockedUntil, true)));
+      ui.value.replaceChildren(result(c.lastResult));
+    }
+    editOrder();
+  }
+
+  function table(containerId, heading, records, fill, filtered = false) {
+    const container = byId(containerId);
+    if (!records.length) {
+      const action = node('button', t(filtered ? 'clear' : 'refresh'));
+      action.type = 'button';
+      action.onclick = () => {
+        if (filtered) {
+          byId('search').value = '';
+          byId('search').focus();
+          drawEvents();
+        } else refresh();
+      };
+      const blank = node('div', '', 'empty');
+      blank.append(node('span', t('empty')), action);
+      container.replaceChildren(blank);
+      return;
+    }
+
+    const rows = node('table');
+    rows.setAttribute('aria-label', t(containerId));
+    const header = rows.createTHead().insertRow();
+    for (const key of heading) {
+      const cell = node('th', t(key));
+      cell.scope = 'col';
+      header.append(cell);
+    }
+    const body = rows.createTBody();
+    records.forEach(item => {
+      const row = body.insertRow();
+      const cells = fill(item);
+      cells.forEach((value, index) => {
+        const cell = row.insertCell();
+        cell.dataset.label = t(heading[index]);
+        cell.append(value);
+      });
+    });
+    container.replaceChildren(rows);
+  }
+
+  function drawEvents() {
+    const opened = new Set(Array.from(byId('events').querySelectorAll('details[open]'), el => el.dataset.key));
+    const focused = document.activeElement.closest('details')?.dataset.key;
+    const term = byId('search').value.trim().toLowerCase();
+    const events = snapshot.events.filter(e => [e.app, e.channel, e.type, e.result, e.requestId,
+      t(e.type), t(e.result)].some(field => field?.toLowerCase().includes(term)));
+    table('events', ['time', 'app', 'channel', 'type', 'result'], events, e => {
+      const stamp = node('time', date(e.at, true));
+      stamp.dateTime = e.at;
+      const subject = node('div', e.app || empty);
+      if (e.requestId) {
+        const detail = node('details');
+        detail.dataset.key = [e.requestId, e.at, e.type, e.result, e.channel].join('/');
+        detail.open = opened.has(detail.dataset.key);
+        detail.append(node('summary', e.requestId.slice(0, 8) + '…'), node('code', e.requestId));
+        subject.append(detail);
+      }
+      return [stamp, subject, brands[e.channel] || empty, t(e.type), result(e.result)];
+    }, Boolean(term));
+    if (focused) {
+      const restored = Array.from(byId('events').querySelectorAll('details')).find(d => d.dataset.key === focused);
+      restored?.querySelector('summary').focus({ preventScroll: true });
+    }
+  }
+
+  function draw() {
+    document.title = t('console') + ' · JobsEmailVerification';
+    byId('search').placeholder = t('search');
+    byId('search').setAttribute('aria-label', t('search'));
+    login.elements.password.setAttribute('aria-invalid', String(loginError === 'denied'));
+    byId('loginError').textContent = loginError && t(loginError);
+    if (!snapshot) return;
+    byId('asOf').textContent = date(snapshot.now) + '  ·  ' + t('poll');
+    const order = [snapshot.primary];
+    if (snapshot.auto) order.push(...ids.filter(id => id !== snapshot.primary));
+    const next = order.find(id => status(snapshot.channels.find(c => c.id === id)) === 'ready');
+    const latest = snapshot.events.find(e => e.type === 'send' && e.result === 'sent');
+    byId('preferred').textContent = brands[snapshot.primary];
+    byId('next').textContent = stale ? t('unknown') : brands[next] || t('offline');
+    byId('next').className = stale || next !== snapshot.primary ? 'warn' : 'good';
+    byId('latest').textContent = latest ? brands[latest.channel] + ' · ' + date(latest.at, true) : empty;
+    drawChannels();
+    table('apps', ['app', 'requests', 'verified'], snapshot.apps,
+      a => [a.id, number(a.requests), number(a.verified)]);
+    drawEvents();
+    updateFeedback();
+  }
+
+  function updateFeedback() {
+    const message = conflict ? 'conflict' : feedback || (dirty ? 'unsaved' : '');
+    byId('feedback').textContent = message && t(message);
+    byId('feedback').className = message === 'updated' ? 'good' : message === 'unsaved' ? 'sub' : 'bad';
+    byId('warning').textContent = [notice, stale ? 'stale' : ''].filter(Boolean).map(t).join(' ');
+    byId('save').disabled = busy || !dirty || stale || conflict;
+    byId('reset').disabled = busy || !dirty;
+    byId('refresh').disabled = busy;
+    byId('refresh').setAttribute('aria-busy', String(busy));
+    byId('logout').disabled = busy;
+  }
+
+  function showLogin(error = '') {
+    snapshot = null;
+    loginError = error;
+    notice = feedback = '';
+    conflict = stale = dirty = false;
+    controls.clear();
+    summary.hidden = byId('logout').hidden = byId('checking').hidden = true;
+    for (const key of ['channels', 'apps', 'events', 'order', 'asOf', 'preferred', 'next', 'latest', 'warning', 'feedback']) {
+      byId(key).replaceChildren();
+    }
+    byId('search').value = '';
+    byId('auto').checked = false;
+    byId('gate').hidden = false;
+    login.elements.password.value = '';
+    draw();
+  }
+
+  function accept(data, saved = false) {
+    const slug = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
+    const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+    const resultCode = /^[a-z][a-z_]{0,31}$/;
+    if (!ids.includes(data.primary) || !Number.isSafeInteger(data.revision) ||
+        typeof data.auto !== 'boolean' || !Number.isFinite(Date.parse(data.now)) ||
+        !Array.isArray(data.channels) || data.channels.length !== ids.length ||
+        !ids.every(id => data.channels.some(c => c.id === id && Number.isSafeInteger(c.limit) &&
+          Number.isSafeInteger(c.used) && typeof c.configured === 'boolean' && typeof c.enabled === 'boolean' &&
+          (!c.lastResult || resultCode.test(c.lastResult)) &&
+          (!c.blockedUntil || Number.isFinite(Date.parse(c.blockedUntil))))) ||
+        !Array.isArray(data.events) || !Array.isArray(data.apps) ||
+        data.events.some(e => !Number.isFinite(Date.parse(e.at)) || !resultCode.test(e.type) ||
+          !resultCode.test(e.result) || (e.requestId && !uuid.test(e.requestId)) ||
+          (e.app && !slug.test(e.app)) || (e.channel && !ids.includes(e.channel))) ||
+        data.apps.some(a => !slug.test(a.id) || !Number.isSafeInteger(a.requests) ||
+          !Number.isSafeInteger(a.verified))) throw new Error();
+
+    if (!snapshot) ids.forEach(addChannel);
+    if (saved) {
+      dirty = conflict = false;
+      feedback = 'updated';
+    }
+    if (dirty && data.revision !== revision) conflict = true;
+    snapshot = data;
+    stale = false;
+    loginError = '';
+    byId('checking').hidden = byId('gate').hidden = true;
+    byId('logout').hidden = summary.hidden = false;
+    draw();
+  }
+
+  async function refresh() {
+    if (busy) return;
+    busy = true;
+    updateFeedback();
+    try {
+      accept(await request('/admin/api/overview'));
+    } catch (error) {
+      if (error.status === 401) {
+        showLogin(snapshot ? 'expired' : '');
+      } else if (snapshot) {
+        stale = true;
+        draw();
+      } else {
+        showLogin('network');
+      }
+    } finally {
+      busy = false;
+      updateFeedback();
+    }
+  }
+
+  login.onsubmit = async event => {
+    event.preventDefault();
+    if (busy) return;
+    busy = true;
+    const button = login.querySelector('button');
+    button.disabled = true;
+    loginError = '';
+    draw();
+    const password = login.elements.password;
+    try {
+      const response = request('/admin/api/login', 'POST', {
+        username: login.elements.username.value.trim(), password: password.value
+      });
+      password.value = '';
+      if (!(await response).ok) throw new Error();
+    } catch (error) {
+      showLogin(error.status === 401 ? 'denied' : error.status === 429 ? 'limited' : 'network');
+      password.focus();
+      return;
+    } finally {
+      busy = button.disabled = false;
+    }
+    await refresh();
+    if (snapshot) byId('main').focus();
+  };
+
+  byId('logout').onclick = async () => {
+    if (busy || (dirty && !window.confirm(t('discard')))) return;
+    busy = true;
+    updateFeedback();
+    try {
+      if (!(await request('/admin/api/logout', 'POST', {})).ok) throw new Error();
+      showLogin();
+    } catch (error) {
+      if (error.status === 401) showLogin();
+      else notice = 'failedLogout';
+    } finally {
+      busy = false;
+      updateFeedback();
+    }
+  };
+
+  route.oninput = event => {
+    if (event.target.name === 'primary') controls.get(event.target.value).enabled.checked = true;
+    dirty = true;
+    feedback = '';
+    editOrder();
+    updateFeedback();
+  };
+  byId('reset').onclick = async () => {
+    if (conflict || stale) {
+      await refresh();
+      if (!snapshot || stale) return;
+    }
+    conflict = dirty = false;
+    feedback = '';
+    drawChannels();
+    updateFeedback();
+  };
+
+  route.onsubmit = async event => {
+    event.preventDefault();
+    if (busy || !dirty || stale || conflict || !snapshot) return;
+    const primary = route.elements.primary.value;
+    const preferred = controls.get(primary);
+    if (!preferred || preferred.primary.disabled || !preferred.enabled.checked) {
+      feedback = 'invalidRoute';
+      updateFeedback();
+      return;
+    }
+    const channels = ids.map(id => {
+      const ui = controls.get(id);
+      return { id, enabled: ui.enabled.checked, limit: ui.limit.valueAsNumber };
+    });
+    busy = true;
+    byId('channels').inert = true;
+    byId('auto').disabled = true;
+    updateFeedback();
+    try {
+      const data = await request('/admin/api/routing', 'PUT', {
+        primary, revision, auto: byId('auto').checked, channels
+      });
+      accept(data, true);
+    } catch (error) {
+      if (error.status === 401) showLogin('expired');
+      else if (error.status === 409) conflict = true;
+      else feedback = error.status === 422 ? 'invalidRoute' : 'saveFailed';
+    } finally {
+      busy = false;
+      byId('channels').inert = false;
+      byId('auto').disabled = false;
+      updateFeedback();
+    }
+    if (conflict) await refresh();
+  };
+
+  byId('search').oninput = drawEvents;
+  byId('refresh').onclick = refresh;
+  window.addEventListener('jobs-language', draw);
+  window.addEventListener('beforeunload', event => {
+    if (!dirty) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+  window.addEventListener('pagehide', () => { summary.hidden = true; });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && snapshot) refresh();
+  });
+  window.setInterval(() => { if (snapshot && !document.hidden) refresh(); }, 30000);
+  draw();
+  refresh();
+})();

@@ -1,0 +1,14 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: 生成所选提交的源码分发包
+    uses: ./.github/workflows/CI.yml
+    with:
+      package: true

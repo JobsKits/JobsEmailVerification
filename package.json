@@ -1,0 +1,22 @@
+{
+  "name": "jobs-email-verification",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "多业务邮箱验证服务与渠道总控",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node --test \"测试/*/*.test.mjs\"",
+    "start": "node 代码/项目代码/后端/Server/main.mjs",
+    "build": "wrangler deploy --config 部署/Cloudflare/wrangler.jsonc --dry-run --outdir .build",
+    "db:local": "wrangler d1 migrations apply DB --local --config 部署/Cloudflare/wrangler.jsonc",
+    "test:worker": "npm run build && node 测试/联调/worker.mjs"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261217.1",
+    "qrcode": "1.5.4",
+    "wrangler": "4.177.0"
+  }
+}
