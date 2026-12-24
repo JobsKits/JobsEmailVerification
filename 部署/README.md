@@ -11,6 +11,7 @@
 - [一、先准备环境](#prepare)
 - [二、独立配置与通道](#secrets)
 - [三、托管 Worker 与 D1](#cloud)
+  - [3.1、GitHub Actions 自动部署](#actions)
 - [四、自托管服务器](#server)
 - [五、恢复、归零与反部署](#operations)
 - [六、核验范围](#validation)
@@ -62,6 +63,35 @@ node 部署/配置/init.mjs cloud "$JEV_CONFIG" https://jobs-email-verification.
 - 运行 `--doctor --target cloud` 核对目标并试打包，随后 `--deploy --target cloud`。脚本在[源模板](./Cloudflare/wrangler.jsonc)同目录生成本轮私有 `*.local.jsonc`，试打包成功后才[创建或绑定 D1](https://developers.cloudflare.com/api/d1/methods/create/)，升级前导出已有受管数据，再执行[远端增量迁移](https://developers.cloudflare.com/workers/wrangler/commands/d1/)，最后通过 [Wrangler 的 --secrets-file](https://developers.cloudflare.com/workers/configuration/secrets/) 同版本发布 Worker、静态页面和凭据。中断后核查本轮临时文件及私有配置残留。
 - 逐项验证 `/healthz`、`/readyz` 和 `/admin`，失败后先查回执与云控制台。试打包通过不证明已取得上线权限。实际发出过写请求时，数据库和 Worker 可能已经生效，不自动盲重试。使用[版本记录](https://developers.cloudflare.com/api/workers/deployments/methods/list/)比较实际在线版本与回执。
 - 入口处的 `--yes` 仅用于受控自动化的普通发布、准备、体检、备份和查询。它表示已经完成目标复核并授权该次操作。首次绑定已有库、变更管理员秘密、上云以及业务停机均应安排维护窗口。
+
+### 3.1、<span id="actions">GitHub Actions 自动部署</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+[Deploy Cloudflare](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml) 使用独立仓库的 main 和同一份 Worker、Web 静态文件、D1 迁移。每次推送先跑 [CI](../.github/workflows/CI.yml)。默认仅验收，自动发布需在本仓显式开启。拉取请求、其他分支与 [Release](../.github/workflows/Release.yml) 不走生产作业。
+
+**首次接入**
+
+1. 在 Cloudflare 开通 workers.dev 子域。默认 Worker 和专用库均叫 `jobs-email-verification`。只向本次目标账户授予 [Workers Scripts Edit](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) 和 [D1 Edit](https://developers.cloudflare.com/d1/) 所需的 API 令牌权限。由工作流从账户子域推导 HTTPS 地址，暂不自动配置自定义域名。
+2. 按[初始化说明](./配置/README.md#create)在工程外生成配置。按[邮件桥说明](./GoogleAppsScript/README.md)授权 Gmail、设置相同的 `GAS_SECRET` 并取得正式 `/exec` 地址。GitHub 不持有 Google 用户令牌，变更 Apps Script 代码后单独发布脚本版本。
+3. 到 [Settings → Environments](https://github.com/JobsKits/JobsEmailVerification/settings/environments) 新建或检查 `production`。选择 Selected branches and tags，只允许 **Branch → main**，可另设审核人。按 [GitHub 环境规则](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)存入下表各项 Environment secrets。只让可信维护者修改 main 和工作流。
+4. 在 Actions → Deploy Cloudflare → Run workflow 中选 main，先选 `doctor`。这会检查配置、归属和打包，不创建库、不迁移、不发布。确认目标后选 `deploy` 正式部署。选 `verify` 时只运行无密钥验收。
+5. 核对 Worker 版本、`/healthz`、`/readyz` 和 `/admin`。用已授权收件箱走通数字码、链接和消费。在[仓库 Actions 变量](https://github.com/JobsKits/JobsEmailVerification/settings/variables/actions)中将 **Repository variable** `JEV_AUTO_DEPLOY` 设为小写 `true`，以后 main 推送验收通过即自动部署。删除或置为 `false` 停止后续自动发布，已在执行的发布不受影响。
+
+| production 中的名称 | 类型与填写方式 |
+| --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` | 两个 Secret，分别为目标账户 ID 和专用 API 令牌 |
+| `APP_KEYS` | Secret，填一层 JSON 对象，键是业务编号，值是独立密钥。从生成文件读取 APP_KEYS 的字符串内容，去掉外层 JSON 编码。不要粘贴整份配置 |
+| `SIGNING_KEY`、`ADMIN_PASSWORD` | 两个 Secret，沿用同一实例的摘要密钥与管理密码，保持稳定 |
+| `GAS_URL`、`GAS_SECRET` | Gmail 主通道的两个 Secret，必须成对配置 |
+| `BREVO_FROM`、`BREVO_API_KEY`、`RESEND_FROM`、`RESEND_API_KEY` | 可选，按通道成对设置 Secret。总计至少配置一个完整通道。删除一对并重新部署将清空该通道在 Worker 的旧值 |
+| `JEV_WORKER_NAME`、`JEV_DB_NAME` | 可选 Environment variables。建议在首次部署前决定名称，同一实例后续保持不变 |
+| `JEV_D1_ID` | 可选 Secret。首次部署若无同名库则留空，自动创建。已有同名专用库且暂无 Worker 时，须先核对库归属和数据，再指定完整 UUID |
+
+**持续发布与恢复**
+
+- [部署工作流](../.github/workflows/Deploy.yml)按生产环境串行执行，不取消正在迁移的发布。[执行脚本](./Cloudflare/actions.mjs)在写入前复查 main 的最新提交和在线版本。已发布的 Worker 必须是单版本全量流量、带本仓库标记且 DB 绑定一致。已有本地部署回执的 Worker 请继续走原入口，切换管理方式前另行规划迁移。不要用两套发布器同时维护一个目标。
+- 对已有库，先核实 [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) 恢复点并记录 UTC 时间，再执行增量迁移。公开日志和制品不保存数据库导出、回执密钥、配置文件或书签。迁移须向后兼容。首次建库后如中断，先核对库的 UUID，再配置 `JEV_D1_ID` 重试。
+- 迁移失败会阻止 Worker 发布。发布后的版本、绑定或 HTTPS 检查失败会使作业失败，线上资源可能已变化。先关闭自动发布，核对 Cloudflare 的实际版本和数据库状态。优先修复代码后重新发布或回滚至兼容的已知版本。需恢复数据库时先停止写入、确认恢复窗口及数据损失，再按下文人工恢复。工作流没有删除、归零、强制接管或自动回退数据库的入口。
+- 工作流仅部署 Cloudflare 侧。三平台自托管、脚本授权、撤销失效令牌及生产数据操作保留人工入口。健康检查不会向真实收件人发信。
 
 ## 四、<span id="server">自托管服务器</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 

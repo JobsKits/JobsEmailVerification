@@ -1,0 +1,97 @@
+name: Deploy Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'verify 只跑 CI，doctor 只读核对云环境，deploy 正式发布'
+        type: choice
+        required: true
+        default: verify
+        options: [verify, doctor, deploy]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: 同一提交的 CI
+    uses: ./.github/workflows/CI.yml
+
+  plan:
+    name: 确认发布条件
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+    steps:
+      - id: plan
+        shell: bash
+        env:
+          AUTO: ${{ vars.JEV_AUTO_DEPLOY }}
+          MANUAL: ${{ inputs.mode }}
+        run: |
+          mode=verify
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            mode="$MANUAL"
+          elif [[ "$AUTO" == true ]]; then
+            mode=deploy
+          fi
+          if [[ "$mode" != verify && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::只允许从 main 进行云端体检和部署"
+            exit 1
+          fi
+          case "$mode" in
+            verify) note='仅验收。生产发布未执行。自动发布由仓库变量 JEV_AUTO_DEPLOY=true 开启。' ;;
+            doctor) note='只读检查生产配置和云端归属，不发布。' ;;
+            deploy) note='通过检查后部署生产 Worker 并迁移 D1。' ;;
+            *) exit 1 ;;
+          esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "$note" >> "$GITHUB_STEP_SUMMARY"
+
+  production:
+    name: Cloudflare · ${{ needs.plan.outputs.mode }}
+    needs: [verify, plan]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (needs.plan.outputs.mode == 'doctor' || needs.plan.outputs.mode == 'deploy')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: jev-cloudflare-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: 依锁准备工具，不注入生产密钥
+        run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
+      - name: 校验目标、按模式发布并核验结果
+        env:
+          JEV_MODE: ${{ needs.plan.outputs.mode }}
+          JEV_WORKER_NAME: ${{ vars.JEV_WORKER_NAME }}
+          JEV_DB_NAME: ${{ vars.JEV_DB_NAME }}
+          JEV_D1_ID: ${{ secrets.JEV_D1_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          APP_KEYS: ${{ secrets.APP_KEYS }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          GAS_SECRET: ${{ secrets.GAS_SECRET }}
+          GAS_URL: ${{ secrets.GAS_URL }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_FROM: ${{ secrets.BREVO_FROM }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+        run: node 部署/Cloudflare/actions.mjs

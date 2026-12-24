@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: ['**']
+    # main 由 Deploy.yml 调用本工作流，确保同一提交只验收一次。
+    branches-ignore: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:

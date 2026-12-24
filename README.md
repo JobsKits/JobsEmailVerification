@@ -18,6 +18,7 @@
   - [2.1、MacOS](#deploy-macos)
   - [2.2、Linux](#deploy-linux)
   - [2.3、WindowsOS](#deploy-windowsos)
+  - [2.4、GitHub Actions](#deploy-actions)
 - [三、后台操作](#admin)
 - [四、依赖与运行条件](#dependencies)
 
@@ -34,6 +35,7 @@
 - 下游按 [v1 接口](./代码/接口契约/README.md) 发起、校验、查询和领取结果。凭证与业务、用途和原请求绑定。
 - 总控后台可手动选首选通道、启停备用通道、调整每日上限，并查看业务用量与切换原因。
 - 管理和确认页支持桌面、手机浏览器。MacOS、Linux 和 WindowsOS 提供环境体检、部署、反部署与数据库归零入口。
+- [GitHub Actions](./部署/README.md#actions) 支持 main 推送验收、手动体检与自动部署。首次接入需配置 production 环境并开启发布开关。
 - 主部署为 [**Cloudflare Workers**](https://developers.cloudflare.com/workers/) + [**D1**](https://developers.cloudflare.com/d1/) + [**Google Apps Script**](https://developers.google.com/apps-script/reference/mail/mail-app) + [**Gmail**](https://mail.google.com/)。自有服务器可运行同一个处理器与本地数据库。
 
 [需求及验收](./需求/项目需求与开发评审/README.md) · [接口文件](./代码/接口契约/openapi.json) · [下游示例](./代码/接入示例/README.md) · [部署手册](./部署/README.md) · [验证范围](./测试/README.md) · [上线清单](./TODO/TODO.md)
@@ -166,6 +168,26 @@ flowchart TD
     G --> H
     H -->|通过| I["显示访问地址和二维码"]
     H -->|异常| J["检查回执与日志，核对目标后回滚"]
+```
+
+### 2.4、<span id="deploy-actions">GitHub Actions</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+[配置密钥与恢复步骤](./部署/README.md#actions) · [打开 Deploy Cloudflare](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml) · [工作流源码](./.github/workflows/Deploy.yml)
+
+```mermaid
+flowchart TD
+    A["main 推送或手动运行"] --> B{"同一提交通过 CI"}
+    B -->|否| C["停止，修复后重新验收"]
+    B -->|是| D{"运行模式"}
+    D -->|未开启自动部署或 verify| E["仅验收"]
+    D -->|doctor 或 deploy| F["核对 main、生产配置、Worker 与 D1，试打包"]
+    F -->|体检通过| G["doctor 结束"]
+    F -->|正式发布| H["新建专用库或核对恢复点"]
+    H --> I["增量迁移，发布 Worker 与凭据"]
+    I --> J{"版本、绑定和 HTTPS 探针通过"}
+    J -->|是| K["发布完成"]
+    J -->|否| L["停止后续发布，核对版本并人工恢复"]
+    F -->|检查失败| C
 ```
 
 ## 三、<span id="admin">后台操作</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>

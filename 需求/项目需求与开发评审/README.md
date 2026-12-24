@@ -106,6 +106,10 @@ sequenceDiagram
 
 ## 四、<span id="deployment">部署、交接与边界</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
+**R10 · GitHub Actions 自动化部署**　独立仓库的 main 推送先完成同一提交的自动化验收。生产自动部署由仓库开关控制，未启用时只做验证。支持手动只读体检和发布。分支、拉取请求和源码包流程不得取得生产凭据。部署前核对最新提交、Worker 归属、D1 绑定与恢复点，部署后核验版本及 HTTPS 探针。首次发信账号授权和生产密钥由部署者维护。保留三端人工部署路径和 v1 接口。
+
+**T10 · 验收范围**　验证首次及无本地回执的连续发布，覆盖缺配置、旧提交、未知资源、迁移失败和探测异常。以同一提交的 Actions 运行核实实际执行和跳过项，另行记录真实云端验收。
+
 MacOS、Linux、WindowsOS 从同一份源码分别进行环境体检、依赖准备、配置校验、数据库迁移、启动或云端部署、冒烟检查。先在隔离环境排练备份、反部署及恢复。管理员保管密钥、备份和渠道权限。首次云发布前校验域名、脚本授权与收件测试。官方 [Apps Script 配额](https://developers.google.com/apps-script/guides/services/quotas)按账号计算，个人版 100 收件人次，多个业务和重发共用。免费额度可能变化，成本以实有套餐为准。
 
 <span style="color:#d32f2f;">【不确定 Q-001】真实服务器的系统版本、架构和公网入口尚未指定。先提供三平台脚本与自托管适配，实际生产组合另验。</span>

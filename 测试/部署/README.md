@@ -23,6 +23,7 @@
 
 - 使用 Node.js 24 以上。支持系统按本机能力执行 Bash、zsh、PowerShell 入口。PowerShell 7 未安装时不在 Unix 上运行该项。自托管测试需要支持 `-addext` 的 OpenSSL，可用 `JEV_TEST_OPENSSL` 指定可执行路径。
 - 比对内嵌发布逻辑，验证中文空格目录、非工程工作目录、缺配置、未知目标和只读模式。临时工具模拟 Cloudflare API、Wrangler 与版本服务。检查试打包、D1 创建、迁移、一次带密钥发布和拒绝接管。真实自托管测试使用回环 HTTPS、临时证书和 SQLite，核对关停旧进程、备份及新进程就绪。
+- `node --test 测试/部署/actions.test.mjs` 验证 [Actions 部署器](../../部署/Cloudflare/actions.mjs)。隔离 API 与 Wrangler，保持模拟资源、丢弃本地回执后再次发布，核对版本、数据库关联、失败阻断和凭据清理。
 - 本机 MacOS 已执行三个脚本宿主的隔离回归。未调用真实云端，未实测 Windows 系统、Linux 发行版、桌面图形快捷入口、系统常驻、生产证书及外部邮件。按[部署手册](../../部署/README.md)分环境验收。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

@@ -42,9 +42,9 @@ node .github/Distribution/build.mjs 发布包/本地验收
 
 ## 二、<span id="workflows">工作流与下载</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-- 当前产品以普通目录保存在 JobsProds 中。只有产品目录成为 [**GitHub**](https://github.com/) 仓库根，且仓库启用 [**Actions**](https://docs.github.com/en/actions) 后，这里的工作流才会生效。
-- [CI.yml](../workflows/CI.yml) 接受分支推送、拉取请求、手动运行及工作流调用，在 Ubuntu 24.04 上依次安装锁定依赖、跑自动测试、Worker 联调与解包验收。失败即阻断后续步骤。浏览器测试按[单独说明](../../测试/界面/README.md)运行。托管 Linux 结果仅代表该环境。
-- [Release.yml](../workflows/Release.yml) 只接受手动运行，选择所需分支或标签。它[复用同一提交的 CI](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)，成功后上传名含提交号及运行尝试编号的 Actions 制品，申请保留 7 天。两个工作流都只有仓库内容读取权限，无云端密钥，不创建标签、公开发行版或线上部署。
+- [独立仓库](https://github.com/JobsKits/JobsEmailVerification)已启用工作流。[Deploy.yml](../workflows/Deploy.yml) 承接 main 推送与手动云端任务，先调用同一提交的 CI。生产权限和变量见[部署操作](../../部署/README.md#actions)。
+- [CI.yml](../workflows/CI.yml) 接受 main 以外的分支推送、拉取请求、手动运行及工作流调用，在 Ubuntu 24.04 上依次安装锁定依赖、跑自动测试、Worker 联调与解包验收。失败即阻断后续步骤。浏览器测试按[单独说明](../../测试/界面/README.md)运行。托管 Linux 结果仅代表该环境。
+- [Release.yml](../workflows/Release.yml) 只接受手动运行，选择所需分支或标签。它[复用同一提交的 CI](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)，成功后上传名含提交号及运行尝试编号的 Actions 制品，申请保留 7 天。CI 与 Release 不接收生产密钥，不创建标签、公开发行版或线上部署。
 - 在对应运行页核对提交号和各项结果，下载并解开 Actions 制品的外层压缩文件。在含 `SHA256SUMS` 和 `JobsEmailVerification-v版本号-source.tar.gz` 的目录内执行下列命令之一。摘要不符立即停用。核验通过后再将源码包整体解到新目录，保留子目录结构与启动文件权限。
 
 ```sh

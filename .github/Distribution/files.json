@@ -2,6 +2,7 @@
   "required": [
     ".gitignore",
     ".github/workflows/CI.yml",
+    ".github/workflows/Deploy.yml",
     ".github/workflows/Release.yml",
     ".github/Distribution/README.md",
     ".github/Distribution/build.mjs",
@@ -37,6 +38,7 @@
     "代码/项目代码/后端/Worker/verification.js",
     "部署/Cloudflare/Migrations/0001_init.sql",
     "部署/Cloudflare/reset.sql",
+    "部署/Cloudflare/actions.mjs",
     "部署/Cloudflare/wrangler.jsonc",
     "部署/GoogleAppsScript/README.md",
     "部署/GoogleAppsScript/publish.mjs",
@@ -65,6 +67,7 @@
     "测试/界面/browser.mjs",
     "测试/界面/README.md",
     "测试/部署/deployments.test.mjs",
+    "测试/部署/actions.test.mjs",
     "测试/邮件/gmail.test.mjs",
     "测试/邮件/publish.test.mjs",
     "测试/邮件/providers.test.mjs"
