@@ -47,6 +47,6 @@ npm run test:worker
 | R11 | 三端部署共用同一向导，缺项、错误输入、取消与重试、已有实例保护 | [向导用例](./部署/wizard.test.mjs)与本机解释器测试。目标系统的原生双击需另验 |
 | R12 | [隔离投递](./部署/sandbox.test.mjs)、[官网清单与状态](./部署/pages.test.mjs)、签名只读检查 | 线上结果见[官网](https://jobskits.github.io/JobsEmailVerification/#deploy)及对应提交的 Actions 作业。就绪检查不能证明实际收件 |
 
-独立仓已启用 [Actions](https://github.com/JobsKits/JobsEmailVerification/actions)。按实际提交核对 CI、发布条件和生产作业各自结果。若生产作业跳过，仅说明执行了验收。正式上线前按[待办](../TODO/TODO.md)记录真实环境、时间和结果。
+独立仓已启用 [Actions](https://github.com/JobsKits/JobsEmailVerification/actions)。按实际提交核对 CI、发布条件和生产作业各自结果。若生产作业跳过，仅说明执行了验收。[正式版第一次发布](https://github.com/JobsKits/JobsEmailVerification/actions/runs/51607214178)已在同一提交的[只读体检](https://github.com/JobsKits/JobsEmailVerification/actions/runs/51606711616)通过后完成。核对了 Worker 版本、独立 D1、总控登录及 Gmail 签名检查。外部邮箱实际送达和原生服务器覆盖范围继续按[待办](../TODO/TODO.md)分别记录。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

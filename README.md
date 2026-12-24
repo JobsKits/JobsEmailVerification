@@ -8,12 +8,12 @@
 
 | 使用场景 | 入口与结果 |
 | --- | --- |
-| 业务接入 | 在[官网的部署状态](https://jobskits.github.io/JobsEmailVerification/#deploy)复制已就绪的正式地址，后端按 [v1 契约](./代码/接口契约/README.md) 带业务密钥请求。用正式环境卡片中的 `/admin` 打开总控。 |
+| 业务接入 | [正式 API 就绪检查](https://jobs-email-verification.295060456.workers.dev/readyz) · [总控后台](https://jobs-email-verification.295060456.workers.dev/admin)。后端设置 `JEV_ORIGIN=https://jobs-email-verification.295060456.workers.dev`，按 [v1 契约](./代码/接口契约/README.md)带正式业务密钥请求。 |
 | 测试接口 | [JobsEmailVerificationTest 健康检查](https://jobs-email-verification-test.295060456.workers.dev/healthz) · [就绪检查](https://jobs-email-verification-test.295060456.workers.dev/readyz)。用独立测试密钥和 `@example.com` 地址验证流程，模拟投递，不寄出邮件。首次创建成功后，按所选方式从响应头 `X-JEV-Sandbox-Code` 或 `X-JEV-Sandbox-Link` 取得模拟内容。 |
 | 自有服务器 | 解压完整源码，打开[对应平台的部署快捷入口](#deployment)，跟随提示补齐缺项。 |
-| 更新云端 | 推送到 `main`。在[工作流](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml)核对同一提交下的测试、正式与官网作业。上方徽章反映官网构建时的检测，官网可重新检查。 |
+| 更新云端 | 本仓已开启两套 API 的自动发布。推送到 `main` 后，在[工作流](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml)核对同一提交下的测试、正式与官网作业。上方徽章反映官网构建时的检测，官网可重新检查。 |
 
-官网只展示公开信息。请勿把业务密钥、总控密码或脚本密钥放进网页、客户端和仓库。API 就绪表示服务及配置通过检查，实际到信需在收件端确认。
+[官网的部署状态](https://jobskits.github.io/JobsEmailVerification/#deploy)可复制两套地址。移植到其他账号时请改用自己的服务地址和凭据。官网只展示公开信息。请勿把业务密钥、总控密码或脚本密钥放进网页、客户端和仓库。API 就绪表示服务及配置通过检查，实际到信需在收件端确认。
 
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
