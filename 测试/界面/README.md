@@ -23,6 +23,8 @@
 
 [官网](../../官网/index.html)使用独立浏览器上下文和本地静态资源，模拟两套 API。验证只有正式卡片提供总控入口，手动检测只读两端的存活与就绪状态，不携带鉴权头和 Cookie。覆盖 15 种平台的五个接口示例、操作图标、Three.js 信封开合与键盘交互、静态回退、页面跳转与 320、390、1280 宽度。
 
+找回流程只使用测试邮箱和内存拦截的邮件。验证未配置提示、返回登录、确认不一致、错码、重置成功、清空输入和新旧凭据。官网的复制操作用测试页内存模拟，避免改写系统剪贴板。
+
 ## 一、<span id="run">运行方法</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 使用 [**Node.js**](https://nodejs.org/) 24 或更新版本，测试环境需能解析 `playwright-core`，默认使用本机已安装的 [**Google Chrome**](https://www.google.com/chrome/)。可用 `JEV_BROWSER` 指定可用的浏览器通道。测试依赖与生产包分离。在产品根目录执行以下命令。

@@ -1,5 +1,7 @@
 DELETE FROM challenges;
 DELETE FROM sessions;
+-- Data reset must not silently reactivate the bootstrap password.
+DELETE FROM admin_recovery;
 DELETE FROM throttles;
 DELETE FROM events;
 DELETE FROM channels;

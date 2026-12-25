@@ -46,7 +46,9 @@ test('首次引导定点重试错误输入和邮件体检，密钥不进入日�
   const tool=spawnSync(process.env.JEV_TEST_OPENSSL||'openssl',['version'])
   if(tool.status!==0) return t.skip('本机缺少 OpenSSL')
   const key=secret()
+  const owner='owner+admin@example.com'
   const f=fixture(t,['bad!','one one','one two','http://bad','', '0','9443',
+    {hidden:'bad-email'},{hidden:owner+',other@example.com'},{hidden:owner},
     {hidden:'bad-url'},{hidden:gas},{hidden:'short'},{hidden:key},{hidden:''},{hidden:''}])
   let checked=0, ports=0
   f.opts.available=async()=>{if (!ports++) throw Error('busy')}
@@ -59,6 +61,7 @@ test('首次引导定点重试错误输入和邮件体检，密钥不进入日�
   const config=read(f.location)
   assert.equal(config.PUBLIC_ORIGIN,'https://127.0.0.1:9443')
   assert.equal(config.TLS_CERT,f.opts.env.JEV_CA)
+  assert.equal(config.ADMIN_RECOVERY_EMAIL,owner)
   assert.deepEqual(Object.keys(JSON.parse(config.APP_KEYS)),['one','two'])
   assert.equal(checked,2)
   assert.equal(f.inputs.length,0)
@@ -66,14 +69,14 @@ test('首次引导定点重试错误输入和邮件体检，密钥不进入日�
   await configure(again)
   assert.deepEqual(read(f.location),config)
   assert.equal(again.env.JEV_CA,config.TLS_CERT)
-  for (const item of [key,gas,config.SIGNING_KEY,config.ADMIN_PASSWORD,...Object.values(JSON.parse(config.APP_KEYS))]) {
+  for (const item of [owner,key,gas,config.SIGNING_KEY,config.ADMIN_PASSWORD,...Object.values(JSON.parse(config.APP_KEYS))]) {
     assert.ok(!f.logs.join('\n').includes(item))
   }
 })
 
 test('云端体检凭据错误时重复询问，账户 Token 不落入服务配置',async t=>{
   const token=secret(),id='1'.repeat(32)
-  const f=fixture(t,['bad',id,{hidden:'bad'},'',{hidden:token},'',{hidden:gas},{hidden:''}])
+  const f=fixture(t,['bad',id,{hidden:'bad'},'',{hidden:token},'',{hidden:''},{hidden:gas},{hidden:''}])
   f.opts.target='cloud'
   let checked=0
   f.opts.cloudOrigin=async account=>{
@@ -88,6 +91,32 @@ test('云端体检凭据错误时重复询问，账户 Token 不落入服务配�
   assert.ok(!readFileSync(f.location,'utf8').includes(token))
   assert.ok(!f.logs.join('\n').includes(token))
   assert.deepEqual(Object.keys(JSON.parse(read(f.location).APP_KEYS)),['JobsEmailVerificationTest'])
+  assert.equal(read(f.location).ADMIN_RECOVERY_EMAIL,'')
+  await configure(f.opts)
+  const legacy=read(f.location)
+  delete legacy.ADMIN_RECOVERY_EMAIL
+  f.opts.save(f.location,legacy)
+  f.inputs.push({hidden:'owner@example.com'})
+  await configure(f.opts)
+  assert.deepEqual(read(f.location),{...legacy,ADMIN_RECOVERY_EMAIL:'owner@example.com'})
+  assert.ok(!f.logs.join('\n').includes('owner@example.com'))
+})
+
+test('T14 · 手动初始化默认关闭找回，部署时仅接受空字符串或单邮箱', t=>{
+  const {opts}=fixture(t,[])
+  for (const target of ['cloud','server']) {
+    const file=join(opts.state,target+'.json')
+    const result=spawnSync(process.execPath,[join(import.meta.dirname,'../../部署/配置/init.mjs'),target,file,
+      'https://verify.example.com','app'],{encoding:'utf8'})
+    assert.equal(result.status,0,result.stderr)
+    const config={...read(file),GAS_URL:gas}
+    assert.equal(config.ADMIN_RECOVERY_EMAIL,'')
+    assert.ok(!result.stdout.includes(config.ADMIN_PASSWORD))
+    validate(config)
+    for (const value of [null,' ','a@example.com,b@example.com','a@example.com\r\nBcc:b@example.com']) {
+      assert.throws(()=>validate({...config,ADMIN_RECOVERY_EMAIL:value}))
+    }
+  }
 })
 
 test('取消输入和外部配置校验失败不可自动覆盖现有文件',async t=>{

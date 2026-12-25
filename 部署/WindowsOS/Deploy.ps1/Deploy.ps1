@@ -233,7 +233,7 @@ function choose(title,items) {
 }
 function sourceChecks() {
   required(isAbsolute(home) && !under(root,home),'JEV_HOME 需要在工程外指定绝对路径');
-  for (const file of ['package.json','package-lock.json',entry,cf+'/wrangler.jsonc',cf+'/reset.sql',cf+'/Migrations/0001_init.sql']) assertFile(join(root,file));
+  for (const file of ['package.json','package-lock.json',entry,cf+'/wrangler.jsonc',cf+'/reset.sql',cf+'/Migrations/0001_init.sql',cf+'/Migrations/0002_admin_recovery.sql']) assertFile(join(root,file));
   const template=json(join(root,cf,'wrangler.jsonc'));
   required(template.d1_databases?.[0]?.binding==='DB','Wrangler 配置缺少 DB 绑定');
   const lock=json(join(root,'package-lock.json'));
@@ -259,8 +259,9 @@ function configurationChecks() {
   if (target==='cloud') {
     required(/^[a-f0-9]{32}$/i.test(account) && !!env.CLOUDFLARE_API_TOKEN,'缺少 CLOUDFLARE_ACCOUNT_ID 或 CLOUDFLARE_API_TOKEN');
     for (const s of [name,dbName]) required(/^[a-z][a-z0-9-]{0,60}[a-z0-9]$/.test(s),'资源名称无效');
+    required(!config.ADMIN_RECOVERY_EMAIL || ![name,dbName].some(s=>s.endsWith('-test')),'禁止为沙箱配置管理员找回邮箱');
     required(Object.values(config).every(v=>typeof v==='string'),'云端 secrets 每项必须是字符串');
-    const allow=new Set(['PUBLIC_ORIGIN','APP_KEYS','SIGNING_KEY','ADMIN_PASSWORD','GAS_URL','GAS_SECRET','BREVO_API_KEY','BREVO_FROM','RESEND_API_KEY','RESEND_FROM']);
+    const allow=new Set(['PUBLIC_ORIGIN','APP_KEYS','SIGNING_KEY','ADMIN_PASSWORD','ADMIN_RECOVERY_EMAIL','GAS_URL','GAS_SECRET','BREVO_API_KEY','BREVO_FROM','RESEND_API_KEY','RESEND_FROM']);
     required(Object.keys(config).every(key=>allow.has(key)),'云端配置含未声明的密钥名，请将服务器与云端配置分开');
   } else {
     required(isAbsolute(config.DB_PATH) && !under(root,config.DB_PATH) && !under(join(state,'Releases'),config.DB_PATH),'DB_PATH 需要在工程和版本目录外');
@@ -275,7 +276,7 @@ function configurationChecks() {
     message('TLS 到期 '+cert.validTo+' · SHA-256 '+cert.fingerprint256);
   }
   const child=spawnSync(process.execPath,[join(root,entry),target==='cloud'?'--check-cloud':'--check'],{cwd:root,encoding:'utf8',timeout:20000,env:childEnv()});
-  required(child.status===0,'项目配置校验失败，检查地址、TLS、业务密钥、管理员和通道配置');
+  required(child.status===0,'项目配置校验失败，检查地址、TLS、业务密钥、管理员密码、找回邮箱和通道配置');
   const endpoint=new URL(config.PUBLIC_ORIGIN);
   required(endpoint.protocol==='https:' && endpoint.origin===config.PUBLIC_ORIGIN,'PUBLIC_ORIGIN 必须为 HTTPS 源');
   message('公开服务 '+endpoint.origin+'；'+(target==='cloud'?name+' / '+dbName:'数据库 '+config.DB_PATH));
@@ -795,8 +796,8 @@ async function cloud({wrangler,qr},ask) {
       const prior=audit.current;
       persist({pending:phaseId});
       const secrets=join(state,'cloud-'+phaseId+'.json');
-      // Wrangler 只增量合并 Secrets，主动置空已撤销通道，避免旧密钥继续参与选路。
-      const empty=Object.fromEntries(['GAS_URL','GAS_SECRET','BREVO_API_KEY','BREVO_FROM','RESEND_API_KEY','RESEND_FROM'].map(k=>[k,'']));
+      // Wrangler 增量合并密钥，主动清空已撤销的找回邮箱及通道凭据。
+      const empty=Object.fromEntries(['ADMIN_RECOVERY_EMAIL','GAS_URL','GAS_SECRET','BREVO_API_KEY','BREVO_FROM','RESEND_API_KEY','RESEND_FROM'].map(k=>[k,'']));
       checkSnapshot();
       atomic(secrets,{...empty,...config});
       let out;

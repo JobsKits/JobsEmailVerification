@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { setTimeout as wait } from 'node:timers/promises'
 import { validate } from '../../代码/项目代码/后端/Worker/index.js'
 import { configured } from '../../代码/项目代码/后端/Mail/index.js'
+import { mailbox } from '../../代码/项目代码/后端/Mail/Message.js'
 import { sandboxOnly } from './sandbox.mjs'
 import { checkMail } from '../配置/mail-check.mjs'
 
@@ -15,6 +16,7 @@ const folder = dirname(fileURLToPath(import.meta.url))
 const root = join(folder, '../..')
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const providers = { gmail: ['GAS_URL','GAS_SECRET'], brevo: ['BREVO_FROM','BREVO_API_KEY'], resend: ['RESEND_FROM','RESEND_API_KEY'] }
+const productionOnly = new Set(['ADMIN_RECOVERY_EMAIL',...Object.values(providers).flat()])
 
 class DeploymentError extends Error {}
 function check(condition, message) {
@@ -28,14 +30,16 @@ function settings(env, sandbox) {
   check(/^[0-9a-f]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID), 'Cloudflare 账号 ID 格式无效')
   const config = { APP_KEYS: env.APP_KEYS, ADMIN_PASSWORD: env.ADMIN_PASSWORD, SIGNING_KEY: env.SIGNING_KEY }
   if (sandbox) {
-    check(!Object.values(providers).flat().some(k => env[k]), '沙箱禁止注入发信配置')
+    check(!Object.keys(env).some(key => productionOnly.has(key)), '沙箱禁止注入发信配置或管理员找回邮箱')
     check(sandboxOnly({...config, PUBLIC_ORIGIN:'https://check-test.check.workers.dev'}),
       '沙箱仅允许 JobsEmailVerificationTest 和独立的安全凭据')
     return config
   }
+  // Wrangler 合并密钥，故须主动清空已撤销的找回邮箱及通道凭据。
+  for (const key of productionOnly) config[key] = env[key] === undefined ? '' : env[key]
+  check(config.ADMIN_RECOVERY_EMAIL === '' || mailbox(config.ADMIN_RECOVERY_EMAIL),
+    'ADMIN_RECOVERY_EMAIL 仅允许单个邮箱或空字符串')
   for (const [id, keys] of Object.entries(providers)) {
-    // 与本地部署保持一致。撤销通道时覆盖旧凭据，避免 Wrangler 合并后仍生效。
-    for (const key of keys) config[key] = env[key] || ''
     check(!keys.some(key => config[key]) || configured(config, id), '通道配置不完整或格式错误 ' + id)
   }
   try { validate({ ...config, PUBLIC_ORIGIN: 'https://check.invalid' }) }
@@ -75,7 +79,7 @@ export async function publish({ mode, env, api, run, current, probe, log, checkM
       /^jev-sandbox-\d{13}$/.test(actualTag)
     check(v.id === id && (actualTag === tag || legacy) && uuid.test(binding?.id), 'Worker 不属于本仓库或 D1 绑定异常')
     if (sandbox) {
-      check(!bindings.some(b => Object.values(providers).flat().includes(b.name)), '沙箱中发现遗留发信配置')
+      check(!bindings.some(b => productionOnly.has(b.name)), '沙箱中发现遗留发信配置或管理员找回邮箱')
     }
     return { id, db: binding.id, message: v.annotations['workers/message'], tag:actualTag }
   }

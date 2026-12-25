@@ -76,6 +76,7 @@ test('独立沙箱跑通数字码及链接，包含错误鉴权、幂等、互�
 test('沙箱拒绝管理员入口、非保留地址、其他实例与遗留发件绑定', async t => {
   const {call,env,fetch} = setup(t)
   for (const path of ['/','/admin','/admin.js','/admin/api/login']) await call(path,404)
+  for (const path of ['/admin/api/forgot','/admin/api/reset-password']) await call(path,404,{email:'owner@example.com'})
   const data = {email:'user@other.invalid',purpose:'register'}
   const blocked = await call(api+'send',422,data)
   assert.equal((await blocked.json()).error.code,'sandbox_example_com_only')
@@ -84,6 +85,7 @@ test('沙箱拒绝管理员入口、非保留地址、其他实例与遗留发�
   for (const change of [
     {APP_KEYS:'bad-json'}, {APP_KEYS:JSON.stringify({[app]:token(),other:token()})},
     {PUBLIC_ORIGIN:'https://production.demo.workers.dev'},
+    {ADMIN_RECOVERY_EMAIL:'owner@example.com'}, {ADMIN_RECOVERY_EMAIL:''},
     {GAS_URL:'https://script.google.com/macros/s/invalid/exec'}, {GAS_SECRET:token()},
     {BREVO_API_KEY:token()}, {RESEND_API_KEY:token()}
   ]) {

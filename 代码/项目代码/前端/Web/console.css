@@ -159,6 +159,16 @@ main.wrap { padding-bottom: max(44px, env(safe-area-inset-bottom)) }
 .letter input { margin-top: 6px; font-weight: 400 }
 .letter button { margin-top: 24px }
 .letter p { margin-top: 14px }
+.letter .text-action { margin-top: 6px; border-color: transparent; color: var(--accent); font-size: .9rem }
+#gate:has(#resetPassword:not([hidden])) { margin-top: clamp(16px, 4vh, 48px); padding-block: 24px }
+#gate:has(#resetPassword:not([hidden])) .stamp { display: none }
+#resetPassword label { margin-top: 14px }
+#passwordRules { margin-top: 6px }
+#recovery [aria-invalid=true] { border-color: var(--bad) }
+.code-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-top: 6px }
+.code-row input { margin: 0; flex: 1 1 7rem; letter-spacing: .16em; font-variant-numeric: tabular-nums }
+.code-row button { margin: 0; flex: 1 0 auto; width: auto; max-width: 100%; padding-inline: .5rem; font-size: .855rem; color: var(--accent) }
+.code-row button:disabled { opacity: 1; color: var(--muted); background: var(--base) }
 #confirm { margin-top: clamp(32px, 20vh, 200px); text-align: center }
 #message { color: var(--muted); text-wrap: pretty; line-height: 1.8 }
 .heading { margin: 32px auto 18px }

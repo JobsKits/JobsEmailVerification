@@ -132,7 +132,7 @@ export async function record(ctx, type, result, id, channel) {
 
 export async function purge(db, now = seconds()) {
   // Bound each sweep to keep the scheduler within the D1 write budget.
-  await db.batch([['challenges','created',86400], ['sessions','expires',0],
+  await db.batch([['challenges','created',86400], ['sessions','expires',0], ['admin_recovery','expires',0],
     ['throttles','expires',0], ['events','at',7 * 86400]].map(([table, field, age]) =>
     sql(db, `DELETE FROM ${table} WHERE rowid IN
       (SELECT rowid FROM ${table} WHERE ${field} <= ? LIMIT 2000)`, now - age)))

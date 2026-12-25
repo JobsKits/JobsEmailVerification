@@ -17,7 +17,7 @@ function create() {
   if (!isAbsolute(rel) && rel !== '..' && !rel.startsWith('..'+sep)) throw Error('inside project')
   const config = {
     PUBLIC_ORIGIN:origin, APP_KEYS:JSON.stringify(Object.fromEntries(apps.map(id=>[id,secret()]))),
-    ADMIN_PASSWORD:secret(), SIGNING_KEY:secret(), GAS_SECRET:secret(), GAS_URL:''
+    ADMIN_PASSWORD:secret(), ADMIN_RECOVERY_EMAIL:'', SIGNING_KEY:secret(), GAS_SECRET:secret(), GAS_URL:''
   }
   if (target === 'server') {
     Object.assign(config,{DB_PATH:join(parent,'jev.sqlite'), TLS_CERT:join(parent,'server.crt'),
@@ -27,6 +27,7 @@ function create() {
   try { writeFileSync(file, JSON.stringify(config,null,2)+'\n') } finally { closeSync(file) }
   if (process.platform !== 'win32' && (statSync(path).mode & 0o077)) throw Error('permissions')
   console.log('已在指定位置创建配置，未发信、未部署。请绑定 GAS_SECRET 并填写 GAS_URL。')
+  console.log('如需通过邮件找回总控密码，请在私有配置中填写 ADMIN_RECOVERY_EMAIL，留空关闭找回。')
   if (process.platform === 'win32') console.log('请将文件 ACL 限制为当前部署账户。')
 }
 

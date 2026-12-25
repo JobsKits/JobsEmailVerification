@@ -7,6 +7,13 @@
   const ids = Object.keys(brands);
   const route = byId('routing');
   const login = byId('login');
+  const recovery = byId('recovery');
+  const forgot = byId('forgot');
+  const resetPassword = byId('resetPassword');
+  const email = byId('recoveryEmail');
+  const code = byId('recoveryCode');
+  const newPassword = byId('newPassword');
+  const confirmation = byId('confirmPassword');
   const controls = new Map();
   const summary = byId('console');
   const empty = '—';
@@ -19,6 +26,13 @@
   let notice = '';
   let loginError = '';
   let feedback = '';
+  let requestId = '';
+  let resendAt = 0;
+  let expiresAt = 0;
+  let wrongCodes = 0;
+  let recoveryTimer;
+  let recoveryAction = '';
+  let recoveryError = '';
 
   const node = (tag, value, className) => {
     const el = document.createElement(tag);
@@ -204,7 +218,10 @@
   }
 
   function draw() {
-    document.title = t('console') + ' · JobsEmailVerification';
+    const title = recovery.hidden ? 'console' : resetPassword.hidden ? 'recoverAccess' : 'resetPassword';
+    byId('gateTitle').textContent = t(title);
+    document.title = t(title) + ' · JobsEmailVerification';
+    if (!recovery.hidden) drawRecovery();
     byId('search').placeholder = t('search');
     byId('search').setAttribute('aria-label', t('search'));
     login.elements.password.setAttribute('aria-invalid', String(loginError === 'denied'));
@@ -239,6 +256,7 @@
   }
 
   function showLogin(error = '') {
+    closeRecovery();
     snapshot = null;
     loginError = error;
     notice = feedback = '';
@@ -254,6 +272,150 @@
     login.elements.password.value = '';
     draw();
   }
+
+  function closeRecovery(success = false) {
+    window.clearTimeout(recoveryTimer);
+    recovery.hidden = true;
+    forgot.reset();
+    resetPassword.reset();
+    requestId = recoveryError = recoveryAction = '';
+    byId('recoveryError').textContent = '';
+    login.hidden = byId('forgotPassword').hidden = false;
+    byId('resetSuccess').hidden = !success;
+    if (success) login.reset();
+    login.elements.password.value = '';
+  }
+
+  function drawRecovery() {
+    window.clearTimeout(recoveryTimer);
+    const now = Date.now();
+    const wait = Math.ceil((resendAt - now) / 1000);
+    const countdown = wait > 0 ? ' · ' + t('seconds').replace('{n}', number(wait)) : '';
+    const pending = Boolean(recoveryAction);
+    if (requestId && !pending && (now >= expiresAt || wrongCodes >= 5)) {
+      requestId = '';
+      resetPassword.reset();
+      recoveryError = 'invalidCode';
+    }
+    for (const id of ['sendCode', 'resendCode', 'submitPassword']) {
+      const button = byId(id);
+      const sending = id !== 'submitPassword';
+      button.textContent = recoveryAction === id ? t('pendingHint') :
+        sending ? t(id) + countdown : t('resetPassword');
+      button.disabled = pending || (sending ? wait > 0 : !requestId);
+      button.setAttribute('aria-busy', String(recoveryAction === id));
+    }
+    byId('backToLogin').disabled = pending;
+    email.readOnly = pending;
+    for (const input of [code, newPassword, confirmation]) {
+      input.readOnly = pending || !requestId;
+    }
+    const error = byId('recoveryError');
+    const message = recoveryError && t(recoveryError);
+    if (error.textContent !== message) error.textContent = message;
+    byId('passwordRules').hidden = recoveryError === 'passwordRules';
+    email.setAttribute('aria-invalid', String(recoveryError === 'invalidEmail'));
+    code.setAttribute('aria-invalid', String(recoveryError === 'invalidCode'));
+    newPassword.setAttribute('aria-invalid', String(recoveryError === 'passwordRules'));
+    confirmation.setAttribute('aria-invalid', String(recoveryError === 'passwordMismatch'));
+    if (!pending && (wait > 0 || requestId)) {
+      recoveryTimer = window.setTimeout(drawRecovery, wait > 0 ? 1000 : expiresAt - now);
+    }
+  }
+
+  byId('forgotPassword').onclick = () => {
+    if (busy) return;
+    loginError = '';
+    login.elements.password.value = '';
+    login.hidden = byId('forgotPassword').hidden = resetPassword.hidden = true;
+    recovery.hidden = forgot.hidden = false;
+    draw();
+    email.focus();
+  };
+  byId('backToLogin').onclick = () => {
+    if (recoveryAction) return;
+    closeRecovery();
+    draw();
+    byId('forgotPassword').focus();
+  };
+
+  function recoveryFailure(key, input) {
+    recoveryError = key;
+    drawRecovery();
+    input?.focus();
+  }
+
+  async function submitRecovery(action) {
+    if (recovery.hidden || recoveryAction) return;
+    const resetting = action === 'submitPassword';
+    if (resetting) {
+      if (!requestId || Date.now() >= expiresAt || !code.validity.valid) {
+        return recoveryFailure('invalidCode', code);
+      }
+      const value = newPassword.value;
+      if (!value.trim() || value.length < 16 || value.length > 128) {
+        return recoveryFailure('passwordRules', newPassword);
+      }
+      if (value !== confirmation.value) return recoveryFailure('passwordMismatch', confirmation);
+    } else {
+      if (Date.now() < resendAt) return;
+      if (!email.validity.valid) return recoveryFailure('invalidEmail', email);
+    }
+    recoveryAction = action;
+    recoveryError = '';
+    drawRecovery();
+    try {
+      if (resetting) {
+        const result = await request('/admin/api/reset-password', 'POST', {
+          requestId, code: code.value, password: newPassword.value
+        }, 200);
+        if (!result.ok) throw new Error();
+        if (recovery.hidden) return;
+        closeRecovery(true);
+        draw();
+        login.elements.password.focus();
+      } else {
+        const result = await request('/admin/api/forgot', 'POST', { email: email.value.trim() }, 202);
+        if (typeof result.requestId !== 'string' || !result.requestId) throw new Error();
+        if (recovery.hidden) return;
+        requestId = result.requestId;
+        wrongCodes = 0;
+        resendAt = Date.now() + 60000;
+        expiresAt = Date.now() + 300000;
+        code.value = '';
+        forgot.hidden = true;
+        resetPassword.hidden = false;
+        draw();
+      }
+    } catch (error) {
+      if (error.status === 503) recoveryError = 'recoveryUnavailable';
+      else if (error.status === 429) recoveryError = 'recoveryLimited';
+      else if (error.status === 400) recoveryError = resetting ? 'passwordRules' : 'invalidEmail';
+      else if (error.status === 401 && resetting) {
+        wrongCodes++;
+        code.value = '';
+        recoveryError = 'invalidCode';
+      } else recoveryError = 'network';
+    } finally {
+      recoveryAction = '';
+      if (!recovery.hidden) {
+        drawRecovery();
+        if (!recoveryError || recoveryError === 'invalidCode') code.focus();
+        else if (recoveryError === 'passwordRules') newPassword.focus();
+        else if (recoveryError === 'invalidEmail') email.focus();
+      }
+    }
+  }
+
+  forgot.onsubmit = event => {
+    event.preventDefault();
+    submitRecovery('sendCode');
+  };
+  byId('resendCode').onclick = () => submitRecovery('resendCode');
+  resetPassword.onsubmit = event => {
+    event.preventDefault();
+    submitRecovery('submitPassword');
+  };
 
   function accept(data, saved = false) {
     const slug = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
@@ -310,10 +472,11 @@
 
   login.onsubmit = async event => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || login.hidden) return;
     busy = true;
     const button = login.querySelector('button');
-    button.disabled = true;
+    button.disabled = byId('forgotPassword').disabled = true;
+    byId('resetSuccess').hidden = true;
     loginError = '';
     draw();
     const password = login.elements.password;
@@ -328,7 +491,7 @@
       password.focus();
       return;
     } finally {
-      busy = button.disabled = false;
+      busy = button.disabled = byId('forgotPassword').disabled = false;
     }
     await refresh();
     if (snapshot) byId('main').focus();
@@ -413,8 +576,12 @@
     event.returnValue = true;
   });
   window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
-  window.addEventListener('pagehide', () => { summary.hidden = true; });
+  window.addEventListener('pagehide', () => {
+    summary.hidden = true;
+    closeRecovery();
+  });
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !recovery.hidden) drawRecovery();
     if (!document.hidden && snapshot) refresh();
   });
   window.setInterval(() => { if (snapshot && !document.hidden) refresh(); }, 30000);

@@ -28,6 +28,7 @@ const env = {
 };
 
 let verificationLink;
+const recoveries = [];
 let confirmations = 0;
 let overviews = 0;
 let offline = false;
@@ -35,7 +36,8 @@ let interrupt = false;
 const options = {
   async deliver(_env, channel, message) {
     if (channel === 'gmail') return { status: 'quota' };
-    verificationLink = message.link;
+    if (message.adminRecovery) recoveries.push(message);
+    else verificationLink = message.link;
     return { status: 'sent' };
   }
 };
@@ -278,8 +280,8 @@ async function inLanguage(lang) {
   await at('#picker button[lang="' + lang + '"]').click();
   assert.equal(await at('html').getAttribute('lang'), lang);
 }
-async function login() {
-  await at('#login [name=password]').fill(env.ADMIN_PASSWORD);
+async function login(password = env.ADMIN_PASSWORD) {
+  await at('#login [name=password]').fill(password);
   await at('#login button').click();
   await at('#console').waitFor();
 }
@@ -292,13 +294,110 @@ async function issue(app) {
   }), env, options);
   assert.equal(response.status, 202);
 }
-async function assertNoSecrets() {
+async function assertNoSecrets(...extra) {
   assert.ok(await page.evaluate(() => !sessionStorage.length &&
     Object.keys(localStorage).every(key => ['jev.theme', 'jev.language'].includes(key)) && !document.cookie));
   const html = await page.content();
-  for (const value of [env.ADMIN_PASSWORD, env.SIGNING_KEY, env.GAS_SECRET, ...Object.values(appKeys)]) {
+  for (const value of [env.ADMIN_PASSWORD, env.SIGNING_KEY, env.GAS_SECRET, ...Object.values(appKeys), ...extra]) {
     assert.ok(!html.includes(value));
   }
+}
+
+async function checkRecovery() {
+  const owner = 'owner@example.com';
+  const password = crypto.randomUUID();
+  async function submit(button, action, status) {
+    const [response] = await Promise.all([
+      page.waitForResponse(origin + '/admin/api/' + action), at(button).click()
+    ]);
+    assert.equal(response.request().method(), 'POST');
+    assert.equal(response.status(), status, action);
+    return response.json();
+  }
+  async function openForm() {
+    await at('#forgotPassword').click();
+    await at('#forgot').waitFor();
+    assert.equal(await at('#recoveryEmail').inputValue(), '');
+  }
+  async function send(address) {
+    await at('#recoveryEmail').fill(address);
+    const reply = await submit('#sendCode', 'forgot', 202);
+    assert.deepEqual(Object.keys(reply), ['requestId']);
+    await at('#resetPassword').waitFor();
+    assert.ok(await at('#resendCode').isDisabled());
+    await assertNoSecrets(owner, address, reply.requestId);
+  }
+  async function enter(code, confirmation = password) {
+    await at('#recoveryCode').fill(code);
+    await at('#newPassword').fill(password);
+    await at('#confirmPassword').fill(confirmation);
+  }
+
+  await page.setViewportSize({ width:320, height:710 });
+  await page.goto(origin + '/admin');
+  await openForm();
+  await checkWidth();
+  await at('#recoveryEmail').fill(owner);
+  await submit('#sendCode', 'forgot', 503);
+  await at('#recoveryError:not(:empty)').waitFor();
+  assert.match(await at('#recoveryError').textContent(), /联系部署者/);
+  await at('#backToLogin').click();
+  await at('#login').waitFor();
+  assert.equal(recoveries.length, 0);
+
+  // 未绑定的地址看到相同的下一步，只有预设地址收到模拟邮件。
+  env.ADMIN_RECOVERY_EMAIL = owner;
+  await openForm();
+  await send('unknown@example.com');
+  assert.equal(recoveries.length, 0);
+  await page.clock.fastForward(301000);
+  await at('#submitPassword:disabled').waitFor();
+  await at('#recoveryError:not(:empty)').waitFor();
+  await at('#backToLogin').click();
+  await openForm();
+  await send(owner);
+  assert.equal(recoveries.length, 1);
+  for (const lang of ['zh-Hant', 'bo', 'ja', 'fr', 'es', 'de', 'ru', 'ko', 'en', 'zh-Hans']) {
+    await inLanguage(lang);
+    await checkWidth();
+    assert.ok(await at('#resetPassword [data-text]').evaluateAll(nodes =>
+      nodes.every(node => node.textContent && node.textContent !== node.dataset.text)), lang);
+  }
+
+  // 浏览器与 Worker 使用同一段模拟冷却时间，不等待真实的一分钟。
+  await page.clock.fastForward(61000);
+  options.now = Math.floor(Date.now() / 1000) + 61;
+  const reply = await submit('#resendCode', 'forgot', 202);
+  assert.equal(recoveries.length, 2);
+  assert.ok(recoveries.every(mail => mail.to === owner && mail.link === null));
+  const { code, id } = recoveries[1];
+  assert.equal(reply.requestId, id);
+  assert.ok(/^\d{6}$/.test(code));
+  await at('#recoveryCode').fill(code);
+  await at('#newPassword').fill('short');
+  await at('#submitPassword').click();
+  assert.equal(await at('#newPassword').getAttribute('aria-invalid'), 'true');
+  await enter(code, crypto.randomUUID());
+  await at('#submitPassword').click();
+  assert.equal(await at('#confirmPassword').getAttribute('aria-invalid'), 'true');
+  await enter(code === '000000' ? '111111' : '000000');
+  await submit('#submitPassword', 'reset-password', 401);
+  await at('#recoveryCode[aria-invalid=true]').waitFor();
+  await enter(code);
+  await submit('#submitPassword', 'reset-password', 200);
+  await at('#login').waitFor();
+  await at('#resetSuccess:not(:empty)').waitFor();
+  assert.ok(await at('#console').isHidden());
+  for (const field of ['#recoveryEmail', '#recoveryCode', '#newPassword', '#confirmPassword', '#login [name=password]']) {
+    assert.ok((await at(field).inputValue()) === '', field);
+  }
+  await assertNoSecrets(owner, password, id, code);
+  await at('#login [name=password]').fill(env.ADMIN_PASSWORD);
+  await submit('#login button', 'login', 401);
+  await at('#loginError:not(:empty)').waitFor();
+  await login(password);
+  await assertNoSecrets(owner, password);
+  delete options.now;
 }
 try {
   await mkdir(reports, { recursive: true });
@@ -456,9 +555,10 @@ try {
   await at('#submit').click();
   await at('#submit').waitFor({ state: 'hidden' });
   assert.equal(await at('#title').textContent(), '链接已失效或不完整');
+  await checkRecovery();
   await checkPublicSite();
   assert.deepEqual(faults, []);
-  console.log('PASS · Chromium ' + browser.version() + ' · login / session / routing / revision / polling / search / locales / themes / mobile / confirmation / public site');
+  console.log('PASS · Chromium ' + browser.version() + ' · login / session / routing / revision / polling / search / locales / themes / mobile / confirmation / recovery / public site');
 } finally {
   if (faults.length) console.error(faults);
   await browser.close();

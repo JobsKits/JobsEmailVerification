@@ -21,6 +21,7 @@
 - [四、自托管服务器](#server)
 - [五、恢复、归零与反部署](#operations)
 - [六、核验范围](#validation)
+- [七、总控管理员找回密码](#recovery)
 
 </details>
 <!-- jobs-toc:end -->
@@ -69,7 +70,7 @@ node 部署/配置/init.mjs cloud "$JEV_CONFIG" https://jobs-email-verification.
 ```
 
 - `JEV_CONFIG` 必须是工程外 JSON 文件绝对路径，Unix 限本人读写，Windows 使用仅部署账户可读写的 NTFS ACL。脚本拒绝公开可读的 Unix 私钥与配置。不得将账号令牌放在 URL、命令参数、日志、截图或项目配置中。
-- `PUBLIC_ORIGIN` 是签发链接和总控使用的唯一 HTTPS 源，不带尾斜杠或路径。下游只领取自己在 `APP_KEYS` 中的业务 ID 和独立密钥。该项是编码后的 JSON 字符串。管理员使用 `admin` 与生成的 `ADMIN_PASSWORD`。另行保管 `SIGNING_KEY`，轮换前须考虑现有验证请求和会话失效。
+- `PUBLIC_ORIGIN` 是签发链接和总控使用的唯一 HTTPS 源，不带尾斜杠或路径。下游只领取自己在 `APP_KEYS` 中的业务 ID 和独立密钥。该项是编码后的 JSON 字符串。管理员首次使用 `admin` 与生成的 `ADMIN_PASSWORD`。妥善保管 `SIGNING_KEY`，轮换会使既有验证请求、会话和重置后的密码摘要失效。
 - 将 `GAS_SECRET` 写入[Google Apps Script 脚本属性](./GoogleAppsScript/README.md)，将正式 Web 应用的 `/exec` 地址写入 `GAS_URL`。首次授权和发布由发信账户持有人操作。
 - 备选通道分别填写 `BREVO_API_KEY` 和 `BREVO_FROM`、`RESEND_API_KEY` 和 `RESEND_FROM`。正式服务在 Gmail 与备选通道中至少完整配置一个。仅配置备用通道时请同时移除未使用的 `GAS_URL` 和 `GAS_SECRET`。服务器端修改私密凭据后重新发布，再到总控启用。云发布时把本次省略的可选通道密钥置空，避免旧版本绑定继续参与路由。
 - 云端和自托管不共享配置文件。修改已有文件前在工程外备份原件，核对实例名、目标库、来源域名和凭据。启用额外发信服务之前，核对服务商的验证、计费及配额。脚本不自动购买服务，也不验证实际收件质量。
@@ -100,6 +101,7 @@ node 部署/配置/init.mjs cloud "$JEV_CONFIG" https://jobs-email-verification.
 | `CLOUDFLARE_ACCOUNT_ID`、`CLOUDFLARE_API_TOKEN` | 每个 API 环境各设两个 Secret，分别为目标账户 ID 和专用 API 令牌 |
 | `APP_KEYS` | 每个环境各设一个 Secret，填一层 JSON 对象，键是业务编号，值是业务独立密钥。取生成文件中 APP_KEYS 的字符串内容，去掉外层 JSON 编码。不要粘贴整份配置 |
 | `SIGNING_KEY`、`ADMIN_PASSWORD` | 每个环境各设两个 Secret，沿用同一实例的签名密钥与管理密码，保持稳定 |
+| `ADMIN_RECOVERY_EMAIL` | 仅 production 的可选 Secret。填一个管理员本人可收信的邮箱。删除后重新部署会清空旧绑定，关闭[邮件找回](#recovery) |
 | `GAS_URL`、`GAS_SECRET` | 仅 production。Gmail 的两个 Secret 必须成对配置 |
 | `BREVO_FROM`、`BREVO_API_KEY`、`RESEND_FROM`、`RESEND_API_KEY` | 仅 production。按通道成对设置 Secret。正式环境至少完整配置一个通道。删除一对并重新部署将清空该通道在 Worker 的旧值 |
 | `JEV_WORKER_NAME`、`JEV_DB_NAME` | 可选 Environment variables。沙箱 Worker 默认 `jobs-email-verification-test`，正式默认 `jobs-email-verification`，各自的专用库默认同名。沙箱两项必须以 `-test` 结尾，正式两项禁止该后缀。同一实例后续保持不变 |
@@ -170,7 +172,7 @@ node 部署/配置/init.mjs server "$JEV_CONFIG" https://verify.example.com Jobs
 | `--restore --target server` | 指定 `JEV_RESTORE_DIR` 为可信备份目录。检查摘要、版本、配置、实例和 WAL 文件，备份当前数据后才替换。仅适用于同机同版恢复 |
 | `--rollback` | 切回上一已登记应用版本，先确认数据库向后兼容。云端版本绑定可能包含旧凭据。回滚后重新核对通道、管理员、签名和业务密钥 |
 | `--undeploy` | 云端先备份再移除当前受管 Worker，保留 D1。自托管先停止受管前台服务，可备份、归零或保留数据，仅清理匹配收据的版本。私有配置、备份、共享 SDK 和外部服务保留 |
-| `--reset` | 默认选择先备份，桌面为首选，也可填绝对路径。输入精确大写 `YES` 才可执行，[归零脚本](./Cloudflare/reset.sql)保留表结构和迁移记录，重置通道、额度和首选项，同时作废全部验证请求与管理员会话。自托管需在卸载运行快照前执行，云端需先移除 Worker 并确认数据库无其它写入者 |
+| `--reset` | 默认选择先备份，桌面为首选，也可填绝对路径。输入精确大写 `YES` 才可执行，[归零脚本](./Cloudflare/reset.sql)保留表结构和迁移记录，重置通道、额度和首选项，同时作废全部验证请求、找回码与管理员会话，保留管理员当前密码。自托管需在卸载运行快照前执行，云端需先移除 Worker 并确认数据库无其它写入者 |
 
 - 恢复 D1 先冻结写入，核对导出 SQL 的清单和摘要，优先使用 [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) 恢复已确认时间点。也可将导出文件导入新建的隔离库，检查迁移、数据和密钥，核验成功后用全新的实例、库名、UUID 与 Worker 名部署，再切换流量。脚本不会把备份强行导回在线 D1。
 - 数据恢复可能让旧会话和待验证请求恢复可用。开放流量前检查并撤销旧会话、核对业务消费记录、等待未完成请求过期。更换机器时携带匹配的私有配置、备份清单、TLS 材料及可信的云端版本凭据，先在隔离环境演练。备份频率、轮转与异地加密存储由运维按实际恢复目标制定。
@@ -179,5 +181,13 @@ node 部署/配置/init.mjs server "$JEV_CONFIG" https://verify.example.com Jobs
 ## 六、<span id="validation">核验范围</span> <a href="#前言">🔼</a> <a href="#🔚">🔽</a>
 
 按[隔离测试](../测试/部署/README.md)验证入口、前台切换、备份和云端调用顺序。版本与原生系统范围以实际报告为准。平台命令行能运行不等于线上环境可用。公网、原生双击、真实账号、实际收件、备份异地恢复与系统级常驻仍需上线前另验。
+
+## 七、<span id="recovery">总控管理员找回密码</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+- 正式环境在 `production` 的 Environment secrets 设置 `ADMIN_RECOVERY_EMAIL`。自托管或本机发布在工程外的私有 JSON 配置设置同名字段。只接受一个完整邮箱，未填时关闭。重新部署前核实该地址仍由管理员控制，确认至少有一个通道可用。
+- 在 `/admin` 选择「忘记密码」，输入预先绑定的邮箱，保留当前页面。若匹配，服务向绑定地址发六位找回码。为避免泄露绑定关系，申请结果不会提示邮箱是否匹配。发送间隔 60 秒，每小时最多 6 次，单个 IP 每 15 分钟最多申请 6 次。
+- 在五分钟内填写找回码和两遍新密码。新密码 16 至 128 个字符，不能全为空白、复用当前密码或初始密码。每份找回码最多尝试五次。成功后旧会话及未用找回码全部失效，管理员重新登录，业务账户和密钥不变。
+- [迁移 0002](./Cloudflare/Migrations/0002_admin_recovery.sql)只在首次创建凭据记录时允许初始密码。重置后数据库保存带盐和服务端密钥保护的摘要，后续部署不改写。保留数据库和 `SIGNING_KEY` 的独立备份。轮换签名密钥后需经绑定邮箱重新设置密码。恢复历史备份会恢复当时的凭据，应立即重新重置。不要回滚到只识别初始密码的旧版程序。
+- 邮箱不可用时，由拥有部署权限的人修改私有绑定并重新部署，再从登录页申请。不要使用数据库归零找回密码。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

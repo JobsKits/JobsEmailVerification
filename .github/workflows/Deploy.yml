@@ -128,6 +128,7 @@ jobs:
           APP_KEYS: ${{ secrets.APP_KEYS }}
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          ADMIN_RECOVERY_EMAIL: ${{ secrets.ADMIN_RECOVERY_EMAIL }}
           GAS_SECRET: ${{ secrets.GAS_SECRET }}
           GAS_URL: ${{ secrets.GAS_URL }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}

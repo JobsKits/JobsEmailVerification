@@ -69,6 +69,11 @@ for(const os of platforms) test('T04 · '+os+' 工作树改名、非工程目录
   assert.notEqual(run(os,['--reset','--yes','--target','server']).status,0)
   assert.notEqual(run(os,['--undeploy','--target','cloud']).status,0)
   assert.ok(!fs.existsSync(env.JEV_HOME))
+  const migration=join(root,'部署/Cloudflare/Migrations/0002_admin_recovery.sql')
+  fs.renameSync(migration,migration+'.off')
+  assert.notEqual(run(os,['--check','--target','server']).status,0)
+  assert.ok(!fs.existsSync(env.JEV_HOME))
+  fs.renameSync(migration+'.off',migration)
   if(os!=='WindowsOS'){
     const file=join(root,'部署',entries[os])
     fs.renameSync(file,file+'.off')
@@ -90,6 +95,8 @@ function fakeTools({folder,env}) {
       else if(args.includes('apply') && args.includes('--remote') && cfg.d1_databases[0].database_id==='fixture') fs.appendFileSync(record,'migrate\\n')
       else if(args.includes('--secrets-file') && args.includes('--tag')){
         const data=JSON.parse(fs.readFileSync(args[args.indexOf('--secrets-file')+1]))
+        const expected=JSON.parse(fs.readFileSync(process.env.JEV_CONFIG)).ADMIN_RECOVERY_EMAIL ?? ''
+        if (data.ADMIN_RECOVERY_EMAIL!==expected) process.exit(4)
         if(data.APP_KEYS && data.GAS_SECRET) { fs.appendFileSync(record,'release\\n'); console.log('fixture-version') }
       } else process.exit(3)
     `)
@@ -126,17 +133,33 @@ function fakeTools({folder,env}) {
   `)
   env.NODE_OPTIONS='--import='+pathToFileURL(stub).href
 }
-test('T04 · 模拟新 Worker 和专用 D1，先试打包、再迁移、最后一次发布密钥',t=>{
+for (const recovery of [undefined,'owner@example.com']) test('T04 · 模拟新 Worker 和专用 D1，先试打包、再迁移、最后一次发布密钥，'+(recovery?'绑定':'关闭')+'总控找回',t=>{
   const f=fixture(t)
   fakeTools(f)
   const {folder,env,setup,run,config}=f
   env.CLOUDFLARE_ACCOUNT_ID='a'.repeat(32)
   env.CLOUDFLARE_API_TOKEN=token()
-  setup({PUBLIC_ORIGIN:'https://jobs-email-verification.test.workers.dev'})
+  const origin='https://jobs-email-verification.test.workers.dev'
+  if (recovery) {
+    setup({PUBLIC_ORIGIN:origin,ADMIN_RECOVERY_EMAIL:'owner@example.com,other@example.com'})
+    const rejected=run(platforms[0],['--target','cloud','--deploy','--yes'])
+    assert.notEqual(rejected.status,0)
+    assert.ok(!fs.existsSync(join(folder,'calls')))
+    assert.ok(!(rejected.stdout+rejected.stderr).includes(recovery))
+  }
+  setup({PUBLIC_ORIGIN:origin,ADMIN_RECOVERY_EMAIL:recovery})
+  if (recovery) {
+    env.JEV_DB_NAME='jev-test'
+    const blocked=run(platforms[0],['--target','cloud','--deploy','--yes'])
+    assert.notEqual(blocked.status,0)
+    assert.ok(!fs.existsSync(join(folder,'calls')))
+    delete env.JEV_DB_NAME
+  }
   const res=run(platforms[0],['--target','cloud','--deploy','--yes'])
   assert.equal(res.status,0,res.stdout+res.stderr)
   assert.equal(fs.readFileSync(join(folder,'calls'),'utf8'),'package\ncreate\nmigrate\nrelease\n')
   assert.ok(!res.stdout.includes(config.GAS_SECRET))
+  if (recovery) assert.ok(!(res.stdout+res.stderr).includes(recovery))
   assert.ok(!res.stdout.includes(env.CLOUDFLARE_API_TOKEN))
   assert.ok(!fs.readdirSync(join(env.JEV_HOME,'cloud','default')).some(v=>v.startsWith('cloud-')))
   env.JEV_INSTANCE='another'
@@ -158,7 +181,8 @@ test('T04 · 自托管 HTTPS、SQLite 实例、前台进程退出和重复启动
   const cert=spawnSync(executable,['req','-x509','-newkey','rsa:2048','-days','1','-nodes','-keyout',key,'-out',env.JEV_CA,'-subj','/CN=localhost','-addext','subjectAltName=DNS:verify.example.test'],{encoding:'utf8'})
   assert.equal(cert.status,0,cert.stderr)
   fs.chmodSync(key,0o600)
-  setup({PUBLIC_ORIGIN:'https://verify.example.test',TLS_CERT:env.JEV_CA,TLS_KEY:key,DB_PATH:join(folder,'test.sqlite'),PORT:port})
+  setup({PUBLIC_ORIGIN:'https://verify.example.test',TLS_CERT:env.JEV_CA,TLS_KEY:key,DB_PATH:join(folder,'test.sqlite'),PORT:port,
+    ADMIN_RECOVERY_EMAIL:'owner@example.com'})
   const os=platforms[0]
   const start=async()=>{
     const child=spawn(...cmd(os,['--deploy','--target','server','--yes']))
@@ -171,12 +195,15 @@ test('T04 · 自托管 HTTPS、SQLite 实例、前台进程退出和重复启动
     assert.ok(output.includes('/readyz'),output)
     assert.ok(output.includes('https://verify.example.test/admin'),output)
     assert.ok(!output.includes('https://127.0.0.1:'),output)
+    assert.ok(!output.includes('owner@example.com'))
     return {child,closed,output}
   }
   const first=await start()
   assert.equal(run(os,['--status','--target','server']).status,0)
   const {DatabaseSync}=await import('node:sqlite')
   const db=new DatabaseSync(join(folder,'test.sqlite'))
+  assert.equal(db.prepare('SELECT count(*) AS n FROM admin_credential').get().n,1)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM admin_recovery').get().n,0)
   db.exec('UPDATE channels SET blocked_until=2147483647')
   db.close()
   const second=await start()

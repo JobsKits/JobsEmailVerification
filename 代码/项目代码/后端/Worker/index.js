@@ -1,5 +1,6 @@
 import { appKeys, channels, equal, Problem, purge, readBody, requireThat, seconds, signer, throttle } from './common.js'
 import { routing, candidates } from './routing.js'
+import { mailbox } from '../Mail/Message.js'
 import { configured } from '../Mail/index.js'
 import { email } from './verification.js'
 import { admin } from './admin.js'
@@ -7,6 +8,7 @@ import { admin } from './admin.js'
 const methods = new Map(Object.entries({
   '/v1/email/send':'POST', '/v1/email/status':'GET', '/v1/email/verify':'POST',
   '/v1/email/consume':'POST', '/v1/email/confirm':'POST',
+  '/admin/api/forgot':'POST', '/admin/api/reset-password':'POST',
   '/admin/api/login':'POST', '/admin/api/logout':'POST',
   '/admin/api/overview':'GET', '/admin/api/routing':'PUT'
 }))
@@ -19,6 +21,8 @@ const files = new Map(Object.entries({
 
 export function validate(env) {
   const keys = appKeys(env)
+  if (env.ADMIN_RECOVERY_EMAIL !== undefined && env.ADMIN_RECOVERY_EMAIL !== '' &&
+      !mailbox(env.ADMIN_RECOVERY_EMAIL)) throw new Error('Invalid recovery mailbox')
   if (!channels.some(id => configured(env, id))) throw new Error('No mail channel')
   return keys
 }
@@ -98,6 +102,8 @@ export async function handle(request, env, options = {}) {
 }
 
 export default {
-  fetch(request, env) { return handle(request, env) },
+  fetch(request, env, execution) {
+    return handle(request, env, {waitUntil: task => execution.waitUntil(task)})
+  },
   scheduled(_event, env, execution) { execution.waitUntil(purge(env.DB)) }
 }

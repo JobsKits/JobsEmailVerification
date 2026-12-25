@@ -20,6 +20,26 @@
     account: '管理员账号|管理員帳號|དོ་དམ་པའི་ཐོ་མིང་།|Administrator|管理者アカウント|Compte administrateur|Administrador|Administratorkonto|Администратор|관리자 계정',
     password: '密码|密碼|གསང་གྲངས།|Password|パスワード|Mot de passe|Contraseña|Passwort|Пароль|비밀번호',
     login: '登录总控后台|登入總控後台|དོ་དམ་ལ་འཛུལ།|Sign in|ログイン|Se connecter|Iniciar sesión|Anmelden|Войти|로그인',
+    forgotPassword: '忘记密码？|忘記密碼？|གསང་གྲངས་བརྗེད་སོང་ངམ།|Forgot password?|パスワードをお忘れですか？|Mot de passe oublié ?|¿Olvidaste tu contraseña?|Passwort vergessen?|Забыли пароль?|비밀번호를 잊으셨나요?',
+    recoverAccess: '找回管理员密码|找回管理員密碼|དོ་དམ་པའི་གསང་གྲངས་བསྐྱར་འཚོལ།|Recover admin access|管理者パスワードの再設定|Récupérer l’accès administrateur|Recuperar acceso de administrador|Admin-Zugang wiederherstellen|Восстановление доступа|관리자 비밀번호 찾기',
+    recoveryEmail: '管理员绑定邮箱|管理員綁定信箱|དོ་དམ་པའི་སྦྲེལ་ཡོད་གློག་འཕྲིན།|Linked admin email|登録済みの管理者メールアドレス|E-mail associé au compte administrateur|Correo vinculado al administrador|Hinterlegte Admin-E-Mail-Adresse|Привязанная почта администратора|등록된 관리자 이메일',
+    invalidEmail: '请输入有效的邮箱地址。|請輸入有效的電子郵件地址。|ནུས་ལྡན་གྱི་གློག་འཕྲིན་ཁ་བྱང་འཇུག་རོགས།|Enter a valid email address.|正しいメールアドレスを入力してください。|Saisissez une adresse e-mail valide.|Introduce un correo válido.|Bitte eine gültige E-Mail-Adresse eingeben.|Введите действительный адрес почты.|올바른 이메일 주소를 입력하세요.',
+    sendCode: '发送验证码|傳送驗證碼|ར་སྤྲོད་ཨང་གྲངས་གཏོང་།|Send code|確認コードを送信|Envoyer le code|Enviar código|Code senden|Отправить код|인증 코드 보내기',
+    resendCode: '重新发送|重新傳送|བསྐྱར་གཏོང་།|Resend|再送信|Renvoyer|Reenviar|Erneut senden|Отправить ещё раз|다시 보내기',
+    seconds: '{n}秒|{n}秒|སྐར་ཆ་ {n}|{n}s|{n}秒|{n} s|{n} s|{n} s|{n} с|{n}초',
+    recoveryCode: '六位验证码|六位驗證碼|ཨང་གྲངས་དྲུག་གི་ར་སྤྲོད་ཨང་།|6-digit code|6 桁の確認コード|Code à 6 chiffres|Código de 6 dígitos|6-stelliger Code|Код из 6 цифр|인증 코드 6자리',
+    codeHint: '若邮箱已绑定，你将收到验证码。5 分钟内有效，最多尝试 5 次。|若信箱已綁定，你將收到驗證碼。5 分鐘內有效，最多嘗試 5 次。|གློག་འཕྲིན་སྦྲེལ་ཡོད་ན་ར་སྤྲོད་ཨང་འབྱོར་ངེས། སྐར་མ་ 5 ནང་ཚོད་ལྟ་ཐེངས་ 5 བྱེད་ཆོག|If this email is linked, you’ll receive a code. It expires in 5 minutes. You have 5 attempts.|登録済みのアドレスにコードが届きます。有効期限は 5 分、試行は 5 回までです。|Si cette adresse est associée au compte, vous recevrez un code valable 5 minutes. Vous avez 5 essais.|Si el correo está vinculado, recibirás un código válido durante 5 minutos. Tienes 5 intentos.|Ist die Adresse hinterlegt, erhältst du einen Code. Er gilt 5 Minuten lang für bis zu 5 Versuche.|Если почта привязана, на неё придёт код. Он действует 5 минут. Доступно 5 попыток.|등록된 이메일로 코드가 전송됩니다. 5분 이내에 최대 5회 시도할 수 있습니다.',
+    invalidCode: '验证码无效或已过期，请核对或重新申请。|驗證碼無效或已過期，請核對或重新申請。|ར་སྤྲོད་ཨང་ནོར་བའམ་དུས་ཡོལ་འདུག བསྐྱར་བཤེར་རམ་གསར་པ་ཞུ་རོགས།|Invalid or expired code. Check it or request a new one.|コードが無効か期限切れです。確認するか再送信してください。|Code invalide ou expiré. Vérifiez-le ou demandez un nouveau code.|El código no es válido o ha caducado. Revísalo o pide otro.|Code ungültig oder abgelaufen. Bitte prüfen oder neu anfordern.|Код неверен или истёк. Проверьте его или запросите новый.|코드가 유효하지 않거나 만료됐습니다. 확인하거나 다시 요청하세요.',
+    newPassword: '新密码|新密碼|གསང་གྲངས་གསར་པ།|New password|新しいパスワード|Nouveau mot de passe|Nueva contraseña|Neues Passwort|Новый пароль|새 비밀번호',
+    confirmPassword: '确认新密码|確認新密碼|གསང་གྲངས་གསར་པ་ཡང་བསྐྱར་འཇུག|Confirm new password|新しいパスワードを再入力|Confirmer le nouveau mot de passe|Confirmar nueva contraseña|Neues Passwort bestätigen|Повторите новый пароль|새 비밀번호 확인',
+    passwordRules: '请输入 16～128 个字符，不能全为空白，也不能使用当前密码或初始密码。|請輸入 16～128 個字元，不能全為空白，也不能使用目前或初始密碼。|ཡིག་འབྲུ་ 16 ནས་ 128 བར་འཇུག སྟོང་ཆ་ཁོ་ནའམ་ད་ལྟ་དང་ཐོག་མའི་གསང་གྲངས་སྤྱོད་མི་ཆོག|Use 16–128 characters, including a non-space character. Choose a password different from the current and initial passwords.|16～128 文字で、空白以外の文字を含めてください。現在のパスワードと初期パスワードは使えません。|Utilisez 16 à 128 caractères, dont au moins un autre qu’un espace. Évitez les mots de passe actuel et initial.|Usa entre 16 y 128 caracteres, al menos uno distinto de un espacio. No uses la contraseña actual ni la inicial.|16–128 Zeichen, davon mindestens ein Nicht-Leerzeichen. Das aktuelle und das ursprüngliche Passwort sind nicht zulässig.|От 16 до 128 символов, не только пробелы. Нельзя использовать текущий или исходный пароль.|공백 외 문자를 포함해 16~128자로 입력하세요. 현재 비밀번호와 초기 비밀번호는 사용할 수 없습니다.',
+    passwordMismatch: '两次输入的密码不一致。|兩次輸入的密碼不一致。|གསང་གྲངས་གཉིས་མི་མཐུན།|The passwords don’t match.|パスワードが一致しません。|Les mots de passe ne correspondent pas.|Las contraseñas no coinciden.|Die Passwörter stimmen nicht überein.|Пароли не совпадают.|비밀번호가 일치하지 않습니다.',
+    resetPassword: '重置密码|重設密碼|གསང་གྲངས་བསྐྱར་སྒྲིག|Reset password|パスワードを再設定|Réinitialiser le mot de passe|Restablecer contraseña|Passwort zurücksetzen|Сбросить пароль|비밀번호 재설정',
+    resetSuccess: '密码已重置，请使用新密码登录。|密碼已重設，請使用新密碼登入。|གསང་གྲངས་བསྐྱར་སྒྲིག་ཟིན། གསང་གྲངས་གསར་པས་འཛུལ་རོགས།|Password reset. Sign in with your new password.|パスワードを再設定しました。新しいパスワードでログインしてください。|Mot de passe réinitialisé. Connectez-vous avec le nouveau mot de passe.|Contraseña restablecida. Inicia sesión con la nueva contraseña.|Passwort geändert. Melde dich mit dem neuen Passwort an.|Пароль изменён. Войдите с новым паролем.|비밀번호가 재설정됐습니다. 새 비밀번호로 로그인하세요.',
+    password_reset: '重置管理员密码|重設管理員密碼|དོ་དམ་པའི་གསང་གྲངས་བསྐྱར་སྒྲིག|Admin password reset|管理者パスワード再設定|Réinitialisation du mot de passe administrateur|Restablecimiento de contraseña de administrador|Admin-Passwort zurückgesetzt|Сброс пароля администратора|관리자 비밀번호 재설정',
+    recoveryUnavailable: '找回密码功能未启用或暂不可用，请联系部署者。|找回密碼功能尚未啟用或暫時無法使用，請聯絡部署者。|གསང་གྲངས་བསྐྱར་འཚོལ་ཁ་ཕྱེ་མེད་པའམ་གནས་སྐབས་སྤྱོད་མི་ཐུབ། སྒྲིག་མཁན་ལ་འབྲེལ་བ་གནང་།|Password recovery is disabled or unavailable. Contact the person who deployed this service.|パスワードの再設定が無効か、一時的に利用できません。導入担当者にお問い合わせください。|La récupération est désactivée ou indisponible. Contactez la personne qui a déployé ce service.|La recuperación está desactivada o no disponible. Contacta con quien desplegó el servicio.|Passwortwiederherstellung deaktiviert oder nicht verfügbar. Wende dich an den Betreiber.|Восстановление отключено или недоступно. Обратитесь к тому, кто развернул сервис.|비밀번호 찾기가 비활성화되었거나 사용할 수 없습니다. 배포 담당자에게 문의하세요.',
+    recoveryLimited: '操作过于频繁，请稍后重试。|操作過於頻繁，請稍後重試。|རེ་ཞུ་མང་དྲགས། རྗེས་སུ་བསྐྱར་གནང་རོགས།|Too many attempts. Try again later.|試行回数が多すぎます。しばらくしてからお試しください。|Trop de tentatives. Réessayez plus tard.|Demasiados intentos. Inténtalo más tarde.|Zu viele Versuche. Bitte später erneut versuchen.|Слишком много попыток. Повторите позже.|요청이 너무 많습니다. 잠시 후 다시 시도하세요.',
+    backToLogin: '返回登录|返回登入|འཛུལ་སྒོར་ལོག|Back to sign in|ログインに戻る|Retour à la connexion|Volver al inicio de sesión|Zurück zur Anmeldung|Вернуться ко входу|로그인으로 돌아가기',
     logout: '退出|登出|ཕྱིར་ཐོན།|Sign out|ログアウト|Déconnexion|Salir|Abmelden|Выйти|로그아웃',
     limited: '尝试次数过多，请稍后再登录。|嘗試次數過多，請稍後再登入。|ཚོད་ལྟ་མང་དྲགས། རྗེས་སུ་ཡང་ཚོད་ལྟ་བྱོས།|Too many attempts. Try again later.|しばらくしてから再度ログインしてください。|Trop de tentatives. Réessayez plus tard.|Demasiados intentos. Prueba más tarde.|Zu viele Versuche. Später versuchen.|Слишком много попыток. Повторите позже.|시도 횟수를 초과했습니다. 나중에 다시 시도하세요.',
     discard: '放弃未保存的更改并退出？|放棄未儲存的變更並登出？|ཉར་མེད་པ་དོར་ནས་ཕྱིར་ཐོན་ནམ།|Discard edits and sign out?|変更を破棄してログアウトしますか？|Annuler les modifications et se déconnecter ?|¿Descartar los cambios y salir?|Änderungen verwerfen und abmelden?|Отменить изменения и выйти?|변경을 취소하고 로그아웃할까요?',
@@ -220,7 +240,7 @@
     window.addEventListener('jobs-language', () => close());
   }
 
-  async function request(url, method = 'GET', body) {
+  async function request(url, method = 'GET', body, expectedStatus) {
     const response = await fetch(url, {
       method, cache: 'no-store', mode: 'same-origin', redirect: 'error',
       credentials: url.startsWith('/admin/') ? 'same-origin' : 'omit',
@@ -228,7 +248,9 @@
       headers: body ? { 'Content-Type': 'application/json' } : {},
       body: body ? JSON.stringify(body) : undefined
     });
-    if (!response.ok) throw Object.assign(new Error(), { status: response.status });
+    if (!response.ok || (expectedStatus && response.status !== expectedStatus)) {
+      throw Object.assign(new Error(), { status: response.status });
+    }
     return response.json();
   }
 

@@ -25,6 +25,7 @@
 - 比对内嵌发布逻辑，验证中文空格目录、非工程工作目录、缺配置、未知目标和只读模式。临时工具模拟 Cloudflare API、Wrangler 与版本服务。检查试打包、D1 创建、迁移、一次带密钥发布和拒绝接管。真实自托管测试使用回环 HTTPS、临时证书和 SQLite，核对关停旧进程、备份及新进程就绪。
 - `node --test 测试/部署/wizard.test.mjs` 验证[双击向导](../../部署/配置/README.md#wizard)。[向导用例](./wizard.test.mjs)模拟输入、授权和网络，检查错误输入和端口重试、密钥隐藏、凭据复用、外部文件保护、取消及云端令牌不落盘。
 - [官网示例测试](./examples.test.mjs)离线核对 15 种平台与五项操作的请求字段、会话边界和十种语言。可执行的 JS 示例使用模拟传输。另检查官网同源 Three.js 模块、许可与公开资源清单。
+- 验证正式环境可设置、清空或省略 `ADMIN_RECOVERY_EMAIL`，非法地址和沙箱注入会被阻止。三端部署均检查找回迁移。
 - `node --test 测试/部署/actions.test.mjs` 验证 [Actions 部署器](../../部署/Cloudflare/actions.mjs)。隔离 API 与 Wrangler，保持模拟资源、丢弃本地回执后再次发布，核对版本、数据库关联、失败阻断和凭据清理。
 - `node --test 测试/部署/sandbox.test.mjs 测试/部署/pages.test.mjs` 核对测试端模拟投递、官网输出清单、环境地址、版本及失联状态。用 [Actions 的联调运行](https://github.com/JobsKits/JobsEmailVerification/actions/runs/51598417097)核对真实发布。公开的[部署记录](https://jobskits.github.io/JobsEmailVerification/deployment.json)可与两套 API 的 `/healthz` 比对。只有正式地址提供 `/admin`。
 - 本机 MacOS 已执行三个脚本宿主的隔离回归。另在伪终端用 Bash、zsh 与 PowerShell 模拟交互输入，网络体检使用替身，验证了本机 HTTPS 启动、就绪和停止。未调用真实云端，未实测 Windows 系统、Linux 发行版、桌面图形快捷入口、系统常驻、生产证书及外部邮件。按[部署手册](../../部署/README.md)分环境验收。

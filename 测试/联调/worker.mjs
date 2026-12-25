@@ -1,12 +1,12 @@
 // Exercise the compiled Worker in workerd. No request can escape the test transport.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { credentials } from '../服务/support.mjs'
 const { Miniflare, Response, convertV4MiniflareOptions } = createRequire(import.meta.url)('miniflare')
 const cfg = new URL('../../部署/Cloudflare/', import.meta.url)
-const env = credentials()
+const env = {...credentials(), ADMIN_RECOVERY_EMAIL:'owner@example.com'}
 const outbox = []
 const mf = new Miniflare(convertV4MiniflareOptions({
   modules:true, scriptPath:fileURLToPath(new URL('.build/index.js', cfg)),
@@ -43,10 +43,12 @@ async function call(path,body,status=200,method=body?'POST':'GET',extra={}) {
 
 try {
   const db = await mf.getD1Database('DB')
-  const migration = readFileSync(new URL('Migrations/0001_init.sql',cfg),'utf8')
-  // The first migration consists solely of CREATE and INSERT statements.
-  const queries = migration.replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean)
-  await db.batch(queries.map(q=>db.prepare(q)))
+  const folder = new URL('Migrations/',cfg)
+  for (const file of readdirSync(folder).filter(name=>/^\d+_.*\.sql$/.test(name)).sort()) {
+    const migration = readFileSync(new URL(file,folder),'utf8')
+    const queries = migration.replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean)
+    await db.batch(queries.map(q=>db.prepare(q)))
+  }
   await call('/readyz')
   const page=await mf.dispatchFetch(env.PUBLIC_ORIGIN+'/admin')
   assert.match(await page.text(),/JobsEmailVerification/)
@@ -75,7 +77,16 @@ try {
   const summary=await call('/admin/api/overview',null,200,'GET',session)
   assert.equal(summary.data.apps[0].verified,2)
   assert.ok(summary.data.events.some(e=>e.type==='switch'))
-  console.log('PASS workerd + local D1 + admin + OTP + link + fallback + single-use')
+  const {requestId} = (await call('/admin/api/forgot',{email:env.ADMIN_RECOVERY_EMAIL},202)).data
+  for (let i=0; i<80 && outbox.length<4; i++) await new Promise(resolve=>setTimeout(resolve,25))
+  const code = outbox.at(-1).text.match(/总控找回验证码 (\d{6})/)[1]
+  const password = crypto.randomUUID()
+  await call('/admin/api/reset-password',{requestId,code,password})
+  await call('/admin/api/reset-password',{requestId,code,password},401)
+  await call('/admin/api/overview',null,401,'GET',session)
+  await call('/admin/api/login',{username:'admin',password:env.ADMIN_PASSWORD},401)
+  await call('/admin/api/login',{username:'admin',password})
+  console.log('PASS workerd + local D1 + admin recovery + OTP + link + fallback + single-use')
 } finally {
   await mf.dispose()
 }

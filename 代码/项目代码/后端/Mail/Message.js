@@ -24,7 +24,7 @@ function confirmationLink(link, id, origin) {
 }
 
 // 只渲染服务生成的字段。业务不能指定邮件正文、链接文案或任意跳转目标。
-export function message({ id, to, app, purpose, code, link, expiresAt }, origin) {
+export function message({ id, to, app, purpose, code, link, expiresAt, adminRecovery }, origin) {
   if (typeof id !== 'string' || !UUID.test(id) ||
       typeof app !== 'string' || !SLUG.test(app) ||
       typeof purpose !== 'string' || !SLUG.test(purpose)) return null;
@@ -35,9 +35,11 @@ export function message({ id, to, app, purpose, code, link, expiresAt }, origin)
   if (!Number.isFinite(deadline) || deadline <= Date.now()) return null;
 
   const subject = '【' + app + '】邮箱验证';
-  const lines = ['你正在为 ' + app + ' 验证邮箱，用途为 ' + purpose + '。'];
+  const lines = adminRecovery
+    ? ['你正在重置 JobsEmailVerification 总控后台的管理员密码。', '仅在你发起重置的总控页面输入验证码。任何人向你索取验证码都不要提供。']
+    : ['你正在为 ' + app + ' 验证邮箱，用途为 ' + purpose + '。'];
   if (code && link) lines.push('以下两种方式任选其一，验证成功后另一种方式立即失效。');
-  if (code) lines.push('请在原应用输入验证码 ' + code + '。');
+  if (code) lines.push((adminRecovery ? '总控找回验证码 ' : '请在原应用输入验证码 ') + code + '。');
   if (link) lines.push('打开下方链接，再在页面上确认本次操作。', link);
   lines.push('有效期至 ' + new Date(deadline).toUTCString() + '。',
     '请勿转发此邮件。如果你没有发起验证，请忽略。');

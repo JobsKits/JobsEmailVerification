@@ -6,7 +6,7 @@ import { message } from '../../代码/项目代码/后端/Mail/Message.js'
 const client = 'JobsEmailVerificationTest'
 const mark = 'X-JEV-Sandbox'
 const allowed = new Set(['/verify', '/verify.js', '/console.css', '/locale.js', '/healthz', '/readyz'])
-const providers = ['GAS_URL','GAS_SECRET','BREVO_API_KEY','BREVO_FROM','RESEND_API_KEY','RESEND_FROM']
+const productionOnly = ['ADMIN_RECOVERY_EMAIL','GAS_URL','GAS_SECRET','BREVO_API_KEY','BREVO_FROM','RESEND_API_KEY','RESEND_FROM']
 const originPattern = /^https:\/\/[a-z][a-z0-9-]{0,56}-test\.[a-z0-9][a-z0-9-]{0,62}\.workers\.dev$/
 
 function failure(code, status = 403) {
@@ -17,7 +17,7 @@ export function sandboxOnly(env) {
   try {
     const keys = Object.keys(appKeys(env))
     return keys.length === 1 && keys[0] === client && originPattern.test(env.PUBLIC_ORIGIN) &&
-      !providers.some(key => env[key])
+      !productionOnly.some(key => key in env)
   } catch {
     return false
   }

@@ -8,6 +8,7 @@ import { createSecureContext } from 'node:tls'
 import { Writable } from 'node:stream'
 import { createInterface } from 'node:readline'
 import { configured } from '../../代码/项目代码/后端/Mail/index.js'
+import { mailbox } from '../../代码/项目代码/后端/Mail/Message.js'
 import { checkMail } from './mail-check.mjs'
 
 const secret = () => randomBytes(32).toString('base64url')
@@ -243,10 +244,15 @@ export async function configure(options) {
     check(!config.PUBLIC_ORIGIN || config.PUBLIC_ORIGIN===cloudOrigin,'已有配置与账户不匹配，拒绝改绑。')
     config.PUBLIC_ORIGIN=cloudOrigin
   }
+  if (config.ADMIN_RECOVERY_EMAIL !== '' && !mailbox(config.ADMIN_RECOVERY_EMAIL)) {
+    config.ADMIN_RECOVERY_EMAIL = await field(ask, info,
+      '管理员找回邮箱（可选，回车关闭密码找回）',
+      value => value === '' || mailbox(value), '请输入单个邮箱地址，或按回车关闭找回。', true)
+  }
   await mailSettings(config,{...opts,location})
   check(fs.readFileSync(location,'utf8')===baseline,'配置已在另一会话修改，未覆盖原文件。')
   if (JSON.stringify(config)!==JSON.stringify(JSON.parse(baseline))) save(location,config)
   await inspect(location)
-  info('业务密钥和管理员 admin 的密码保存在 '+location+'。请限制文件访问权限。')
+  info('业务密钥和管理员 admin 的初始密码保存在 '+location+'。重置后请使用新密码。请限制文件访问权限。')
   return location
 }

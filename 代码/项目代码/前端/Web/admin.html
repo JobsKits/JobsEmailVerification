@@ -34,8 +34,9 @@
     <p id="checking" role="status" data-text="checking"></p>
     <section id="gate" class="letter" hidden>
       <i class="stamp" aria-hidden="true"></i>
-      <h1 data-text="console"></h1>
+      <h1 id="gateTitle" data-text="console"></h1>
       <form id="login" method="post" autocomplete="off">
+        <p id="resetSuccess" class="good" role="status" data-text="resetSuccess" hidden></p>
         <label><span data-text="account"></span>
           <input name="username" autocomplete="username" spellcheck="false" autocapitalize="none" value="admin" required maxlength="100">
         </label>
@@ -45,6 +46,37 @@
         <p id="loginError" class="bad" role="alert"></p>
         <button class="primary" data-text="login"></button>
       </form>
+      <button id="forgotPassword" type="button" class="text-action" data-text="forgotPassword"></button>
+      <div id="recovery" hidden>
+        <form id="forgot" method="post" autocomplete="off" novalidate>
+          <label><span data-text="recoveryEmail"></span>
+            <input id="recoveryEmail" name="email" type="email" inputmode="email" required maxlength="254"
+              spellcheck="false" autocapitalize="none" aria-describedby="recoveryError">
+          </label>
+          <button id="sendCode" class="primary" data-text="sendCode"></button>
+        </form>
+        <form id="resetPassword" method="post" autocomplete="off" novalidate hidden>
+          <p id="codeHint" class="sub" data-text="codeHint"></p>
+          <label for="recoveryCode" data-text="recoveryCode"></label>
+          <div class="code-row">
+            <input id="recoveryCode" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" required
+              autocomplete="one-time-code" spellcheck="false" aria-describedby="codeHint recoveryError">
+            <button id="resendCode" type="button" data-text="resendCode"></button>
+          </div>
+          <label><span data-text="newPassword"></span>
+            <input id="newPassword" name="password" type="password" required autocomplete="new-password"
+              aria-describedby="passwordRules recoveryError">
+          </label>
+          <p id="passwordRules" class="sub" data-text="passwordRules"></p>
+          <label><span data-text="confirmPassword"></span>
+            <input id="confirmPassword" name="confirmPassword" type="password" required
+              autocomplete="new-password" aria-describedby="recoveryError">
+          </label>
+          <button id="submitPassword" class="primary" data-text="resetPassword"></button>
+        </form>
+        <p id="recoveryError" class="bad" role="alert"></p>
+        <button id="backToLogin" type="button" class="text-action" data-text="backToLogin"></button>
+      </div>
     </section>
 
     <div id="console" hidden>

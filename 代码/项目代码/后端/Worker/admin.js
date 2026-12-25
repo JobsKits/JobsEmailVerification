@@ -1,4 +1,5 @@
-import { sql, requireThat, randomToken, day, iso, throttle, equal } from './common.js'
+import { sql, requireThat, randomToken, day, iso, throttle } from './common.js'
+import { credential, forgot, matches, resetPassword } from './recovery.js'
 import { routing, updateRouting } from './routing.js'
 
 const cookieName = '__Host-jev'
@@ -24,19 +25,28 @@ async function overview(ctx) {
 
 export async function admin(ctx, path, body) {
   const { request, env, db, now, tag } = ctx
-  const sessionTag = value => tag('session', env.ADMIN_PASSWORD, value)
+  if (path === 'forgot') return forgot(ctx, body)
+  if (path === 'reset-password') {
+    await resetPassword(ctx, body)
+    return Response.json({ok:true}, {headers:cookie('', 0)})
+  }
+  if (path === 'login') await throttle(ctx, ['login',ctx.ip], 8, 300)
+  const account = await credential(db)
+  const sessionTag = value => tag('session', env.ADMIN_PASSWORD, account.salt, value)
   const raw = request.headers.get('cookie')?.split(';').map(v => v.trim())
     .find(v => v.startsWith(cookieName + '='))?.slice(cookieName.length + 1)
   const old = await sessionTag(raw || '')
   if (path === 'login') {
-    await throttle(ctx, ['login',ctx.ip], 8, 300)
-    requireThat(body.username === 'admin' && equal(env.ADMIN_PASSWORD, body.password),
+    requireThat(body.username === 'admin' && await matches(ctx, account, body.password),
       401, 'unauthorized')
     const token = randomToken()
-    await db.batch([
+    const [,session] = await db.batch([
       sql(db, 'DELETE FROM sessions WHERE tag=?', old),
-      sql(db, 'INSERT INTO sessions(tag,expires) VALUES (?,?)', await sessionTag(token), now+lifetime)
+      sql(db, `INSERT INTO sessions(tag,expires)
+        SELECT ?,? FROM admin_credential WHERE singleton=1 AND salt=? RETURNING expires`,
+        await sessionTag(token), now+lifetime, account.salt)
     ])
+    requireThat(session.results.length, 401, 'unauthorized')
     return Response.json({ok:true}, {headers:cookie(token, lifetime)})
   }
   const found = raw && await sql(db, 'SELECT 1 FROM sessions WHERE tag=? AND expires>?', old, now).first()

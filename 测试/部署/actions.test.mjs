@@ -24,9 +24,10 @@ function runner(t, cloud = {}, sandbox = false) {
     delete env.GAS_URL
     Object.assign(env,{JEV_WORKER_NAME:name, JEV_DB_NAME:name, APP_KEYS:JSON.stringify({ JobsEmailVerificationTest:hex() })})
   }
+  if (!sandbox && cloud.recovery !== undefined) env.ADMIN_RECOVERY_EMAIL = cloud.recovery
   const events = [], temporary = [], logs = []
   const sensitive = [env.GITHUB_TOKEN, env.CLOUDFLARE_API_TOKEN, env.SIGNING_KEY, env.ADMIN_PASSWORD,
-    env.GAS_SECRET, env.GAS_URL, ...Object.values(JSON.parse(env.APP_KEYS))].filter(Boolean)
+    env.GAS_SECRET, env.GAS_URL, env.ADMIN_RECOVERY_EMAIL, ...Object.values(JSON.parse(env.APP_KEYS))].filter(Boolean)
   t.after(() => {
     for (const file of temporary) assert.ok(!existsSync(file), '临时发布文件未销毁')
     for (const value of sensitive) assert.ok(!logs.join('\n').includes(value), '输出包含私有配置')
@@ -101,6 +102,7 @@ function runner(t, cloud = {}, sandbox = false) {
     }
     assert.ok(!secrets.CLOUDFLARE_API_TOKEN && !secrets.GITHUB_TOKEN)
     if (sandbox) assert.deepEqual(Object.keys(secrets).sort(), ['ADMIN_PASSWORD','APP_KEYS','PUBLIC_ORIGIN','SIGNING_KEY'])
+    else assert.equal(secrets.ADMIN_RECOVERY_EMAIL,env.ADMIN_RECOVERY_EMAIL ?? '')
     assert.equal(option('--tag'), (sandbox ? 'jev-test-' : 'jev-') + env.GITHUB_REPOSITORY_ID)
     events.push('deploy')
     const version = {
@@ -139,6 +141,22 @@ test('T10 · 缺凭据、非 main 和过期提交不得写云资源，doctor 只
   const check = runner(t)
   await check.execute('doctor')
   assert.deepEqual(check.events, ['dry'])
+})
+
+test('T14 · 仅正式步骤读取找回邮箱，撤销时清空旧绑定，无效配置在发布前阻断', async t => {
+  const workflow = readFileSync(new URL('../../.github/workflows/Deploy.yml',import.meta.url),'utf8')
+  const production = workflow.slice(workflow.indexOf('\n  production:'),workflow.indexOf('\n  site:'))
+  assert.match(production,/ADMIN_RECOVERY_EMAIL: \$\{\{ secrets\.ADMIN_RECOVERY_EMAIL \}\}/)
+  assert.ok(!workflow.replace(production,'').includes('ADMIN_RECOVERY_EMAIL'))
+  const cloud = { recovery:'owner+admin@example.com' }
+  await runner(t,cloud).execute()
+  delete cloud.recovery
+  await runner(t,cloud).execute()
+  for (const recovery of ['invalid','owner@example.com,other@example.com','owner@example.com\r\nBcc:other@example.com']) {
+    const r=runner(t,{recovery})
+    await assert.rejects(r.execute(),e=>e.message.includes('ADMIN_RECOVERY_EMAIL') && !e.message.includes(recovery))
+    assert.deepEqual(r.events,[])
+  }
 })
 
 test('T10 · 首次发布并更换 runner，复核 Worker 归属和恢复点后复用 D1', async t => {
@@ -232,12 +250,14 @@ test('沙箱拒绝错误授权、生产环境标记、遗留通道、跨业务�
     env => { env.JEV_WORKER_NAME = 'jobs-email-verification' },
     env => { env.APP_KEYS = JSON.stringify({default:hex()}) },
     env => { env.GAS_SECRET = hex() },
+    env => { env.ADMIN_RECOVERY_EMAIL = 'owner@example.com' },
     env => { env.BREVO_FROM = 'other@example.com' },
     env => { env.RESEND_API_KEY = hex() },
     (env,cloud) => { cloud.version.annotations['workers/tag'] = 'jev-' + env.GITHUB_REPOSITORY_ID },
     (env,cloud) => { cloud.version.annotations['workers/tag'] = 'jev-test-111111' },
     (env,cloud) => { cloud.emptyReceipt = true },
     (env,cloud) => { cloud.version.resources.bindings.push({name:'GAS_SECRET',type:'secret_text'}) },
+    (env,cloud) => { cloud.version.resources.bindings.push({name:'ADMIN_RECOVERY_EMAIL',type:'secret_text'}) },
     (env,cloud) => { delete cloud.version }
   ]) {
     const cloud = oldSandbox()

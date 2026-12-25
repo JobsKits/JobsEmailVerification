@@ -43,6 +43,7 @@ node 部署/配置/init.mjs server $env:JEV_CONFIG https://verify.example.com Jo
 保留完整工程目录，选用 [MacOS](../MacOS/README.md)、[Linux](../Linux/README.md) 或 [WindowsOS](../WindowsOS/README.md) 的部署快捷入口。无参数时进入[同一向导](./wizard.mjs)，按回车开始。先检查源码和工具链，缺少依赖时按提示准备，工具与运行配置保存在工程外。自动化调用要显式传入 `--deploy --target server --yes` 或 `--deploy --target cloud --yes` 并提前备好配置。
 
 - 首次运行时可输入多个用空格分隔的业务编号，直接回车使用 `JobsEmailVerificationTest`。向导生成独立业务密钥、签名密钥、管理员 `admin` 的密码和脚本密钥。凭据保存在终端提示的 `JEV_HOME/<server 或 cloud>/<JEV_INSTANCE 或 default>/instance.json`，请单独备份。下游只领自己的业务密钥。
+- 首次部署或升级旧配置时，向导会隐藏输入管理员找回邮箱。仅填写管理员独享的单个地址，格式错误可重新输入，直接回车关闭找回。向导会保存这一选择。使用外部 `JEV_CONFIG` 时请自行修改私有配置。
 - 自托管默认仅在 `https://127.0.0.1:8443` 联调。向导用 [**OpenSSL**](https://www.openssl.org/) 生成有效期 30 天的自签证书，不改系统信任。缺少工具时可指定可执行文件绝对路径或提供本机证书。访问端须单独信任该证书。正式使用请填写可达的 HTTPS 原点、监听 IP 和证书链、私钥的 PEM 文件绝对路径。默认监听回环地址，前置网关、防火墙、域名解析和公网连通性需另行核对。
 - 若要手动发布云端，向同一入口传入 `--wizard --target cloud`，按[云端步骤](../README.md#cloud)准备账户和权限。令牌隐藏输入，只供当前进程和部署工具使用。向导只读检查账户、子域和资源归属，遇到未登记的专用数据库须自行核对其 ID。需要更换账户时，请用独立实例。
 - 根据[发信授权步骤](../GoogleAppsScript/README.md#setup)把私有文件中的 `GAS_SECRET` 填入同名脚本属性，使用发件账户运行 `checkMailAccess` 并授权。返回向导粘贴正式 `/exec` 地址，密钥提示时按回车。已有脚本也可在此隐藏输入其原密钥。[发信体检](./mail-check.mjs)签名检查 Gmail 授权和配额，不给任何收件人发信。若已另配备用通道，仅校验备用通道配置格式。
@@ -57,7 +58,8 @@ node 部署/配置/init.mjs server $env:JEV_CONFIG https://verify.example.com Jo
 | `PUBLIC_ORIGIN` | 用户能到达的 HTTPS 原点，不加路径或尾斜线。发信链接和同源校验均使用此值。 |
 | `APP_KEYS` | 字符串内含 JSON 映射。每个业务只拿自己的编号和密钥。增加业务时向映射中追加独立强随机密钥，不重建文件。 |
 | `SIGNING_KEY` | 服务内部摘要密钥，至少 32 位。更换将影响未完成请求、幂等匹配和会话，先停发并等待有效期结束。 |
-| `ADMIN_PASSWORD` | 管理员 `admin` 的独立强密码，至少 20 位。轮换后现有会话失效。 |
+| `ADMIN_PASSWORD` | 管理员 `admin` 的初始密码，至少 20 位。通过邮件重置后使用新密码，原配置仍须保留，重新部署不会恢复初始密码。 |
+| `ADMIN_RECOVERY_EMAIL` | 可选，填一个由管理员控制的邮箱。省略或设为 `""` 关闭密码找回。仅供正式实例使用，禁止配置到沙箱。 |
 | `GAS_SECRET`、`GAS_URL` | 按[主通道授权](../GoogleAppsScript/README.md)将生成的独立密钥写入脚本属性，填写以 `/exec` 结尾的部署地址。 |
 | `BREVO_API_KEY`、`BREVO_FROM` | 选配，加入已开通事务发信的 API 密钥及已验证裸发件邮箱。 |
 | `RESEND_API_KEY`、`RESEND_FROM` | 选配，加入独立发信密钥和已验证域名的裸发件邮箱。 |
@@ -65,6 +67,7 @@ node 部署/配置/init.mjs server $env:JEV_CONFIG https://verify.example.com Jo
 | `HOST`、`PORT` | 仅自托管，默认监听 `127.0.0.1:8443`。反向代理需转发到 HTTPS 源站，验证源站证书，外部域名须与原点一致。 |
 
 - 所有密钥独立随机生成，默认 32 字节。配置中未提供的备选通道不会投递。增加新密钥后重新发布或重启对应实例，后续切换现有通道只需保存后台配置。
+- [init.mjs](./init.mjs) 默认将找回邮箱置空。手动部署时在工程外的私有配置中修改该字段。通过 [GitHub Actions](../README.md#actions) 部署时，仅在 `production` 环境的 Secrets 设置或删除同名密钥。变更后重新部署。登录页的找回码只发往绑定邮箱，有效期为五分钟。重置成功后原会话失效，请重新登录。
 - 云端配置所有值均为字符串。云账号 ID、发布令牌只交给部署进程。使用平台密钥管理器传递，保持部署日志和控制台历史不含密钥。自托管备份连同配置均按敏感文件处理。
 - 在正式使用前关闭供应商点击跟踪，用获授权的测试邮箱验证链接片段未丢失。备选服务会接收邮箱和验证码内容，按实际授权启用。
 

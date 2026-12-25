@@ -25,7 +25,7 @@
 | 模块 | 入口 | 责任 |
 | --- | --- | --- |
 | Web | [总控](./前端/Web/admin.html)、[确认页](./前端/Web/verify.html) | 通过服务端访问。没有演示凭据或本地放行逻辑 |
-| HTTP | [Worker](./后端/Worker/index.js)、[管理](./后端/Worker/admin.js) | 同源限制、鉴权、会话、版本路由、响应头和健康探针 |
+| HTTP | [Worker](./后端/Worker/index.js)、[管理](./后端/Worker/admin.js)、[密码找回](./后端/Worker/recovery.js) | 同源限制、鉴权、会话、版本路由、响应头和健康探针 |
 | 业务 | [验证](./后端/Worker/verification.js)、[通道](./后端/Worker/routing.js) | 状态转换、原子预占、额度、自动切换与审计 |
 | 投递 | [Mail](./后端/Mail/index.js)、[脚本桥](./GoogleAppsScript/Code.gs) | 模板、请求签名、配额、去重和响应分类 |
 | 自有服务器 | [HTTPS 入口](./后端/Server/main.mjs)、[存储适配](./后端/Server/store.mjs) | 仅适配 TLS、文件资源、迁移和 SQLite，复用原 HTTP 处理器 |
@@ -41,10 +41,11 @@
 | `challenges` | 随机请求主键、业务与幂等摘要唯一，保存状态、用途、带密钥的收件地址及凭证摘要 | 5 分钟有效，创建满 24 小时进入清理 |
 | `channels`、`routing` | 渠道日上限、使用量、冷却截止及策略版本，条件更新保护竞争 | 跨重启保留，日界线 UTC |
 | `events` | 业务编号、请求编号、通道、动作与结果 | 7 天，后台展示最近 100 条 |
+| `admin_credential`、`admin_recovery` | [迁移 0002](../../部署/Cloudflare/Migrations/0002_admin_recovery.sql)增加单管理员凭据、找回码摘要和尝试计数，独立于业务请求 | 凭据跨发布保留，找回码五分钟内有效，重置时全部作废 |
 | `sessions`、`throttles` | 管理会话摘要、限流摘要 | 会话 1 小时，限流按窗口到期 |
 
 每小时分批清理，每表每轮最多 2000 行，数据多时保留时间会延长。业务有效期按服务器时间即时判定。时间以 Unix 秒存储，外部响应使用 UTC 格式。Gmail 桥短期保存请求编号与到期毫秒数，收到新请求时清理。发件平台仍会处理收件地址和邮件内容，应按实际账号的留存政策管理。
 
-浏览器只把主题和语言偏好保存在本地，登录使用 Secure、HttpOnly、SameSite=Strict Cookie。脚本无法读取 Cookie，收件令牌从页面地址移除后仅保留在当前页面内存。运维配置、TLS 和备份在工程外。重置会重建默认路由并清空验证、用量、事件和会话，真实供应商配额不随之重置。
+浏览器只把主题和语言偏好保存在本地，登录使用 Secure、HttpOnly、SameSite=Strict Cookie。脚本无法读取 Cookie，收件令牌从页面地址移除后仅保留在当前页面内存。运维配置、TLS 和备份在工程外。数据归零会重建默认路由并清空验证、找回码、用量、事件和会话，保留管理员当前凭据。真实供应商配额不随之重置。
 
 <a id="🔚" href="#前言" style="font-size:17px; color:green; font-weight:bold;">我是有底线的➤点我回到首页</a>

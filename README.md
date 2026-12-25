@@ -209,7 +209,11 @@ flowchart TD
 
 ## 四、<span id="admin">后台操作</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-用配置中的 `PUBLIC_ORIGIN` 加 `/admin` 打开总控，以 `admin` 和 `ADMIN_PASSWORD` 登录。先核对通道状态，再选择首选和备用，设置上限并保存。两名管理员同时编辑时，旧版本保存会被拒绝，刷新后核对改动。首次增加密钥需通过私有配置发布。切换已配置的通道无需重启。
+访问 [总控后台](https://jobs-email-verification.295060456.workers.dev/admin)，自托管用 `PUBLIC_ORIGIN` 加 `/admin`。账号为 `admin`，初始密码取自私有配置的 `ADMIN_PASSWORD`。
+
+**忘记密码**　点击「忘记密码」，输入[预先绑定的管理员邮箱](./部署/README.md#recovery)，在同一页面填写六位找回码并两次输入新密码。找回码五分钟有效，最多尝试五次。重置后所有管理会话失效，请用新密码重新登录。配置文件保留的初始密码随即失效，后续推送不会把密码改回去。
+
+**通道管理**　先核对通道状态，再选择首选和备用，设置上限并保存。两名管理员同时编辑时，旧版本保存会被拒绝，刷新后核对改动。首次增加密钥需通过私有配置发布。切换已配置的通道无需重启。
 
 查看顶部的首选、下一次预计发送和最近一次受理，结合业务编号或请求编号检索最近 100 条事件。后台每 30 秒刷新，失联时显示未知。每小时清理到期数据。存活看 `/healthz`，配置、数据库与通道可用性看 `/readyz`，真实投递另以授权收件测试为准。
 
@@ -222,7 +226,7 @@ flowchart TD
 | [**Miniflare**](https://developers.cloudflare.com/workers/testing/miniflare/) | 5.20261217.1，隔离 Worker 联调 | [依赖锁](./package-lock.json) |
 | [**qrcode**](https://www.npmjs.com/package/qrcode) | 1.5.4，部署地址二维码 | [依赖锁](./package-lock.json) |
 | [**Three.js**](https://threejs.org/) | 0.180.0，仅用于官网首页的信封交互，缺少 WebGL 时保留静态图 | [信封模型](./官网/envelope.js) |
-| D1 或 [**SQLite**](https://sqlite.org/) | 云服务由平台维护，自托管随 Node 版本，初始结构 0001 | [存储说明](./代码/项目代码/README.md#db) |
+| D1 或 [**SQLite**](https://sqlite.org/) | 云服务由平台维护，自托管随 Node 版本，初始结构 0001、后台找回 0002 | [存储说明](./代码/项目代码/README.md#db) |
 | Google Apps Script | V8，发信账号授权 MailApp | [清单](./代码/项目代码/GoogleAppsScript/appsscript.json) |
 
 本机通过离线服务、浏览器、回环 HTTPS 及 Worker 本地运行时测试。真实外部投递、生产云资源和目标系统原生验收见[测试记录](./测试/README.md)。[源码包与校验](./.github/Distribution/README.md)说明如何保留可复验的部署副本。

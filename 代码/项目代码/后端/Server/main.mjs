@@ -9,7 +9,7 @@ import { openStore } from './store.mjs'
 import { handle, validate } from '../Worker/index.js'
 import { purge } from '../Worker/common.js'
 
-const options = new Set(['APP_KEYS','PUBLIC_ORIGIN','ADMIN_PASSWORD','SIGNING_KEY',
+const options = new Set(['APP_KEYS','PUBLIC_ORIGIN','ADMIN_PASSWORD','ADMIN_RECOVERY_EMAIL','SIGNING_KEY',
   'GAS_URL','GAS_SECRET','BREVO_API_KEY','BREVO_FROM','RESEND_API_KEY','RESEND_FROM'])
 const assets = new URL('../../前端/Web/',import.meta.url)
 const types = {'.js':'text/javascript','.css':'text/css','.html':'text/html'}
@@ -44,6 +44,13 @@ function load(cloud) {
 
 function serve({env, tls, host, port}, db) {
   const bindings = {...env, DB:db, ASSETS}
+  // Let accepted recovery mail finish before closing SQLite on a graceful shutdown.
+  const pending = new Set()
+  function waitUntil(task) {
+    pending.add(task)
+    const release = () => pending.delete(task)
+    task.then(release, release)
+  }
   const server = createServer(tls, async (incoming, outgoing) => {
     try {
       // Never trust a caller-provided forwarded client IP or Host to construct a link.
@@ -58,7 +65,7 @@ function serve({env, tls, host, port}, db) {
         init.body = Readable.toWeb(incoming)
         init.duplex = 'half'
       }
-      const result = await handle(new Request(env.PUBLIC_ORIGIN + incoming.url, init), bindings)
+      const result = await handle(new Request(env.PUBLIC_ORIGIN + incoming.url, init), bindings, {waitUntil})
       outgoing.writeHead(result.status,Object.fromEntries(result.headers))
       if (result.body) await pipeline(Readable.fromWeb(result.body), outgoing)
       else outgoing.end()
@@ -76,7 +83,11 @@ function serve({env, tls, host, port}, db) {
   const sweep = () => purge(db).catch(() => console.error('保留期清理失败'))
   const timer = setInterval(sweep,3600000)
   timer.unref()
-  server.once('close', () => { clearInterval(timer); db.close() })
+  server.once('close', async () => {
+    clearInterval(timer)
+    await Promise.allSettled(pending)
+    db.close()
+  })
   for (const signal of ['SIGTERM','SIGINT']) process.once(signal, () => server.close())
   server.listen(port, host, () => {
     console.log('JobsEmailVerification HTTPS ready', env.PUBLIC_ORIGIN + '/admin')
