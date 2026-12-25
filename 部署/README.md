@@ -131,6 +131,7 @@ node 部署/配置/init.mjs cloud "$JEV_CONFIG" https://jobs-email-verification.
 #### 3.1.3、<span id="pages">官网与 README 的发布结果</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 - [官网构建脚本](./Cloudflare/pages.mjs)在 main 推送或手动 `site`、`deploy`、`sandbox` 后运行。CI 和发布条件检查须成功，工作流未取消，且仓库满足上表的官网条件。即使某套 API 作业失败或跳过，也能更新官网，显示本次作业结果与线上实际状态。发布前复查 main，旧提交不再覆盖新站点。
+- 官网构建使用 `npm ci --include=dev --ignore-scripts` 安装锁定依赖。九份官网源码、两个 Three.js 浏览器模块和原版许可同源发布。浏览器无需访问第三方 CDN。
 - 公开制品只导出[官网静态资源](../官网/index.html)、[接口契约](../代码/接口契约/openapi.json)、`deployment.json` 与[联调](https://jobskits.github.io/JobsEmailVerification/sandbox.svg)、[正式](https://jobskits.github.io/JobsEmailVerification/production.svg)状态徽标。[项目 README](../README.md)通过链接与徽标展示结果，工作流不会向仓库回写提交。移植时同步核对站点路径、仓库链接和状态徽标地址。
 - 对照运行摘要、官网记录的构建提交和两套 API 各自的线上提交。探测使用 `/healthz` 和 `/readyz`。网络失败时显示未知，旧版本仍可健康运行。正式发布另验 `/admin`。沙箱应显示 `realMail=false`、`delivery=simulated`，管理页返回 404，匿名状态查询返回 401。真实收件、数字码、链接与消费只在另行授权后人工验收。
 

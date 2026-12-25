@@ -4,17 +4,6 @@
 
 [![main 推送](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml/badge.svg?branch=main&event=push)](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml) [![测试 API](https://jobskits.github.io/JobsEmailVerification/sandbox.svg)](https://jobskits.github.io/JobsEmailVerification/#deploy) [![正式 API](https://jobskits.github.io/JobsEmailVerification/production.svg)](https://jobskits.github.io/JobsEmailVerification/#deploy)
 
-**[打开官网](https://jobskits.github.io/JobsEmailVerification/)** · [部署记录](https://jobskits.github.io/JobsEmailVerification/deployment.json) · [下载 OpenAPI](https://jobskits.github.io/JobsEmailVerification/openapi.json) · [下载源码](https://github.com/JobsKits/JobsEmailVerification/archive/refs/heads/main.zip)
-
-| 使用场景 | 入口与结果 |
-| --- | --- |
-| 业务接入 | [正式 API 就绪检查](https://jobs-email-verification.295060456.workers.dev/readyz) · [总控后台](https://jobs-email-verification.295060456.workers.dev/admin)。后端设置 `JEV_ORIGIN=https://jobs-email-verification.295060456.workers.dev`，按 [v1 契约](./代码/接口契约/README.md)带正式业务密钥请求。 |
-| 测试接口 | [JobsEmailVerificationTest 健康检查](https://jobs-email-verification-test.295060456.workers.dev/healthz) · [就绪检查](https://jobs-email-verification-test.295060456.workers.dev/readyz)。用独立测试密钥和 `@example.com` 地址验证流程，模拟投递，不寄出邮件。首次创建成功后，按所选方式从响应头 `X-JEV-Sandbox-Code` 或 `X-JEV-Sandbox-Link` 取得模拟内容。 |
-| 自有服务器 | 解压完整源码，打开[对应平台的部署快捷入口](#deployment)，跟随提示补齐缺项。 |
-| 更新云端 | 本仓已开启两套 API 的自动发布。推送到 `main` 后，在[工作流](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml)核对同一提交下的测试、正式与官网作业。上方徽章反映官网构建时的检测，官网可重新检查。 |
-
-[官网的部署状态](https://jobskits.github.io/JobsEmailVerification/#deploy)可复制两套地址。移植到其他账号时请改用自己的服务地址和凭据。官网只展示公开信息。请勿把业务密钥、总控密码或脚本密钥放进网页、客户端和仓库。API 就绪表示服务及配置通过检查，实际到信需在收件端确认。
-
 ![Jobs出品，必属精品](https://picsum.photos/1500/400)
 
 <!-- jobs-toc:start -->
@@ -23,17 +12,18 @@
 <summary>📚 目录（点击展开 / 收起）</summary>
 
 - [🔥 前言](#%E5%89%8D%E8%A8%80)
-- [一、模块与核心流程](#architecture)
-  - [1.1、服务端架构](#backend)
-  - [1.2、浏览器与账户边界](#frontend)
-  - [1.3、投递策略与状态](#policy)
-- [二、分平台部署](#deployment)
-  - [2.1、MacOS](#deploy-macos)
-  - [2.2、Linux](#deploy-linux)
-  - [2.3、WindowsOS](#deploy-windowsos)
-  - [2.4、GitHub Actions](#deploy-actions)
-- [三、后台操作](#admin)
-- [四、依赖与运行条件](#dependencies)
+- [一、快速开始](#quick-start)
+- [二、模块与核心流程](#architecture)
+  - [2.1、服务端架构](#backend)
+  - [2.2、浏览器与账户边界](#frontend)
+  - [2.3、投递策略与状态](#policy)
+- [三、分平台部署](#deployment)
+  - [3.1、MacOS](#deploy-macos)
+  - [3.2、Linux](#deploy-linux)
+  - [3.3、WindowsOS](#deploy-windowsos)
+  - [3.4、GitHub Actions](#deploy-actions)
+- [四、后台操作](#admin)
+- [五、依赖与运行条件](#dependencies)
 
 </details>
 <!-- jobs-toc:end -->
@@ -53,9 +43,23 @@
 
 [需求及验收](./需求/项目需求与开发评审/README.md) · [接口文件](./代码/接口契约/openapi.json) · [下游示例](./代码/接入示例/README.md) · [部署手册](./部署/README.md) · [验证范围](./测试/README.md) · [上线清单](./TODO/TODO.md)
 
-## 一、<span id="architecture">模块与核心流程</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## 一、<span id="quick-start">快速开始</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
-### 1.1、<span id="backend">服务端架构</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+**[打开官网](https://jobskits.github.io/JobsEmailVerification/)** · [多端示例](https://jobskits.github.io/JobsEmailVerification/#api) · [部署记录](https://jobskits.github.io/JobsEmailVerification/deployment.json) · [下载 OpenAPI](https://jobskits.github.io/JobsEmailVerification/openapi.json) · [下载源码](https://github.com/JobsKits/JobsEmailVerification/archive/refs/heads/main.zip)
+
+| 使用场景 | 入口与结果 |
+| --- | --- |
+| 业务接入 | [正式 API 就绪检查](https://jobs-email-verification.295060456.workers.dev/readyz) · [总控后台](https://jobs-email-verification.295060456.workers.dev/admin)。后端设置 `JEV_ORIGIN=https://jobs-email-verification.295060456.workers.dev`，按 [v1 契约](./代码/接口契约/README.md)带正式业务密钥请求。 |
+| 测试接口 | [JobsEmailVerificationTest 健康检查](https://jobs-email-verification-test.295060456.workers.dev/healthz) · [就绪检查](https://jobs-email-verification-test.295060456.workers.dev/readyz)。用独立测试密钥和 `@example.com` 地址验证流程，模拟投递，不寄出邮件。首次创建成功后，按所选方式从响应头 `X-JEV-Sandbox-Code` 或 `X-JEV-Sandbox-Link` 取得模拟内容。 |
+| 客户端接入 | 在[官网 API 参考](https://jobskits.github.io/JobsEmailVerification/#api)选择平台和操作，复制当前示例。首页信封可拖动旋转、点击开合，演示不发邮件。[业务后端适配说明](./代码/接入示例/README.md#clients) |
+| 自有服务器 | 解压完整源码，打开[对应平台的部署快捷入口](#deployment)，跟随提示补齐缺项。 |
+| 更新云端 | 本仓已开启两套 API 的自动发布。推送到 `main` 后，在[工作流](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml)核对同一提交下的测试、正式与官网作业。上方徽章反映官网构建时的检测，官网可重新检查。 |
+
+[官网的部署状态](https://jobskits.github.io/JobsEmailVerification/#deploy)可复制两套地址。移植到其他账号时请改用自己的服务地址和凭据。官网只展示公开信息。请勿把业务密钥、总控密码或脚本密钥放进网页、客户端和仓库。API 就绪表示服务及配置通过检查，实际到信需在收件端确认。
+
+## 二、<span id="architecture">模块与核心流程</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+
+### 2.1、<span id="backend">服务端架构</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 ```mermaid
 flowchart TB
@@ -76,7 +80,7 @@ flowchart TB
 
 [HTTP 入口](./代码/项目代码/后端/Worker/index.js)与[投递适配器](./代码/项目代码/后端/Mail/index.js)分离。换已有通道只调整后台策略。接入新供应商时在本项目内增加适配器、配置、管理选项和测试。下游继续提交同样的字段，无需识别供应商。统一账户中心未来可以作为一个新业务接入。
 
-### 1.2、<span id="frontend">浏览器与账户边界</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+### 2.2、<span id="frontend">浏览器与账户边界</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 ```mermaid
 flowchart LR
@@ -94,7 +98,7 @@ flowchart LR
 
 收件人点击邮件链接后还需按一次「确认邮箱」，邮件预览本身不会通过验证。业务后端保留原操作会话，只在领取成功后继续。邮件链接不会登录其他产品或合并账号。管理密码、业务密钥与发信密钥相互独立。两页直接由验证服务提供，不需要额外开通静态站点。
 
-### 1.3、<span id="policy">投递策略与状态</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+### 2.3、<span id="policy">投递策略与状态</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 ```mermaid
 flowchart TD
@@ -125,13 +129,13 @@ flowchart TD
 
 上限是本实例的控制值，不能代表供应商实时余额。个人账号的 [Apps Script 发送额度](https://developers.google.com/apps-script/guides/services/quotas)按收件人次计算，脚本发信前再次检查。只有配置了备用通道才能接替。预留其他业务用量，尤其注意 [Brevo 超额后可能排队](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan) 与 [Resend 的域名要求](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)。确认账户付费上限和发送授权后再启用。
 
-## 二、<span id="deployment">分平台部署</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## 三、<span id="deployment">分平台部署</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 有服务器时直接双击对应系统的部署快捷入口。Linux 文件管理器需允许在终端执行脚本，也可用 Bash 启动。向导先检查环境，按需提示业务编号、HTTPS 证书和[发信配置](./部署/GoogleAppsScript/README.md)。填错会说明原因并允许重试，按 Ctrl+C 可取消。通过校验的[实例配置](./部署/配置/README.md)保存在工程外，后续复用。默认仅本机监听，对外提供服务需配置公网入口、正式证书和进程守护。
 
 无自有服务器时用 [GitHub Actions](#deploy-actions)。也可在本机运行部署入口并传入 `--wizard --target cloud`。自托管 SQLite、联调 D1 与正式 D1 各自独立。反部署与清空数据都需要单独确认。
 
-### 2.1、<span id="deploy-macos">MacOS</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+### 3.1、<span id="deploy-macos">MacOS</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 [MacOS 操作说明](./部署/MacOS/README.md) · [部署快捷入口](./部署/MacOS/【MacOS】部署（快捷入口）.command)
 
@@ -148,7 +152,7 @@ flowchart TD
     G --> H
 ```
 
-### 2.2、<span id="deploy-linux">Linux</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+### 3.2、<span id="deploy-linux">Linux</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 [Linux 操作说明](./部署/Linux/README.md) · [部署快捷入口](./部署/Linux/部署（快捷入口）.sh)
 
@@ -165,7 +169,7 @@ flowchart TD
     G --> H
 ```
 
-### 2.3、<span id="deploy-windowsos">WindowsOS</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+### 3.3、<span id="deploy-windowsos">WindowsOS</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 [WindowsOS 操作说明](./部署/WindowsOS/README.md) · [部署快捷入口](./部署/WindowsOS/部署（快捷入口）.cmd)
 
@@ -182,7 +186,7 @@ flowchart TD
     G --> H
 ```
 
-### 2.4、<span id="deploy-actions">GitHub Actions</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+### 3.4、<span id="deploy-actions">GitHub Actions</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 [配置密钥与恢复步骤](./部署/README.md#actions) · [打开 Deploy Cloudflare](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml) · [工作流源码](./.github/workflows/Deploy.yml)
 
@@ -203,13 +207,13 @@ flowchart TD
 
 首次配置时，发件账号为专用脚本授予发信权限。脚本只调用 MailApp，不读取收件箱。日常推送执行签名检查，不自动寄出测试邮件。修改 Google 脚本源码后，需单独更新[脚本部署版本](./部署/GoogleAppsScript/README.md)。生产与测试分别使用 `JEV_AUTO_DEPLOY` 和 `JEV_SANDBOX_AUTO_DEPLOY`，值为 `true` 时启用。
 
-## 三、<span id="admin">后台操作</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## 四、<span id="admin">后台操作</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 用配置中的 `PUBLIC_ORIGIN` 加 `/admin` 打开总控，以 `admin` 和 `ADMIN_PASSWORD` 登录。先核对通道状态，再选择首选和备用，设置上限并保存。两名管理员同时编辑时，旧版本保存会被拒绝，刷新后核对改动。首次增加密钥需通过私有配置发布。切换已配置的通道无需重启。
 
 查看顶部的首选、下一次预计发送和最近一次受理，结合业务编号或请求编号检索最近 100 条事件。后台每 30 秒刷新，失联时显示未知。每小时清理到期数据。存活看 `/healthz`，配置、数据库与通道可用性看 `/readyz`，真实投递另以授权收件测试为准。
 
-## 四、<span id="dependencies">依赖与运行条件</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
+## 五、<span id="dependencies">依赖与运行条件</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 | 依赖 | 版本与用途 | 依据 |
 | --- | --- | --- |
@@ -217,6 +221,7 @@ flowchart TD
 | [**Wrangler**](https://developers.cloudflare.com/workers/wrangler/) | 4.177.0，云部署及本地打包 | [依赖锁](./package-lock.json) |
 | [**Miniflare**](https://developers.cloudflare.com/workers/testing/miniflare/) | 5.20261217.1，隔离 Worker 联调 | [依赖锁](./package-lock.json) |
 | [**qrcode**](https://www.npmjs.com/package/qrcode) | 1.5.4，部署地址二维码 | [依赖锁](./package-lock.json) |
+| [**Three.js**](https://threejs.org/) | 0.180.0，仅用于官网首页的信封交互，缺少 WebGL 时保留静态图 | [信封模型](./官网/envelope.js) |
 | D1 或 [**SQLite**](https://sqlite.org/) | 云服务由平台维护，自托管随 Node 版本，初始结构 0001 | [存储说明](./代码/项目代码/README.md#db) |
 | Google Apps Script | V8，发信账号授权 MailApp | [清单](./代码/项目代码/GoogleAppsScript/appsscript.json) |
 

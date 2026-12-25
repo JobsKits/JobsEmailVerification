@@ -17,6 +17,7 @@
   "devDependencies": {
     "miniflare": "5.20261217.1",
     "qrcode": "1.5.4",
+    "three": "0.180.0",
     "wrangler": "4.177.0"
   }
 }

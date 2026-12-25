@@ -155,6 +155,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: 按锁文件准备官网依赖，禁用安装脚本
+        run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
       - name: 仅导出公开资源，检查两套 API 的实际状态
         env:
           JEV_SANDBOX_ORIGIN: ${{ vars.JEV_SANDBOX_ORIGIN }}

@@ -4,7 +4,10 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('../../',import.meta.url))
-const files = ['index.html','main.js','style.css','locale.js','mark.svg']
+const files = [
+  'index.html','main.js','style.css','locale.js','mark.svg',
+  'envelope.js','examples.js','mobile.js','harmony.js'
+]
 const validSha = v => /^[a-f0-9]{40}$/.test(v)
 const origins = /^https:\/\/[a-z][a-z0-9-]{0,61}[a-z0-9]\.[a-z0-9-]{1,63}\.workers\.dev$/
 const statuses = ['success','failure','cancelled','skipped']
@@ -38,6 +41,12 @@ export async function buildSite(destination,env,get=fetch) {
   const meta={sha,builtAt:new Date().toISOString(),runUrl:'https://github.com/'+repo+'/actions/runs/'+run,sandbox,production}
   const sources=files.map(name=>[name,join(root,'官网',name)])
   sources.push(['openapi.json',join(root,'代码','接口契约','openapi.json')])
+  // Three.js 的浏览器入口相对导入 core，两个模块和原始许可随站点同源分发。
+  const three=join(root,'node_modules','three')
+  for (const name of ['three.module.min.js','three.core.min.js']) {
+    sources.push([name,join(three,'build',name)])
+  }
+  sources.push(['three.LICENSE.txt',join(three,'LICENSE')])
   const out=resolve(destination)
   mkdirSync(out)
   for(const [name,path] of sources){

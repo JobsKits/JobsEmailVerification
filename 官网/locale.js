@@ -9,6 +9,15 @@
   const locales = Object.keys(names);
   // Columns follow the language menu, including the two Chinese scripts and Tibetan.
   const strings = {
+    gesture: '拖动旋转 · 点击开合|拖曳旋轉 · 點按開合|འདྲུད་ནས་བསྐོར། མནན་ནས་ཁ་ཕྱེ་བརྒྱབ།|Drag to rotate · Tap to open or close|ドラッグで回転 · タップで開閉|Glisser pour tourner · Toucher pour ouvrir ou fermer|Arrastra para girar · Toca para abrir o cerrar|Ziehen zum Drehen · Tippen zum Öffnen oder Schließen|Вращайте перетаскиванием · Нажмите, чтобы открыть или закрыть|드래그하여 회전 · 눌러서 열고 닫기',
+    closeEnvelope: '收起验证信封|收起驗證信封|ཡིག་ཤུབས་ཁ་རྒྱག|Close verification envelope|認証用の封筒を閉じる|Fermer l’enveloppe|Cerrar el sobre|Umschlag schließen|Закрыть конверт|인증 봉투 닫기',
+    openEnvelope: '打开验证信封|打開驗證信封|ཡིག་ཤུབས་ཁ་ཕྱེ།|Open verification envelope|認証用の封筒を開く|Ouvrir l’enveloppe|Abrir el sobre|Umschlag öffnen|Открыть конверт|인증 봉투 열기',
+    platform: '选择平台与语言|選擇平台與語言|ལས་སྟེགས་དང་སྐད་ཡིག་འདེམས།|Platform and language|プラットフォームと言語|Plateforme et langage|Plataforma y lenguaje|Plattform und Sprache|Платформа и язык|플랫폼 및 언어',
+    backend: '服务端|伺服器端|ཞབས་ཞུ་ཆས།|Server|サーバー|Serveur|Servidor|Server|Сервер|서버',
+    native: '原生应用|原生應用|གདོད་མའི་ཉེར་སྤྱོད།|Native apps|ネイティブアプリ|Applications natives|Aplicaciones nativas|Native Apps|Нативные приложения|네이티브 앱',
+    hybrid: '跨平台与小程序|跨平台與小程式|ལས་སྟེགས་སྣ་མང་།|Cross-platform & mini apps|クロスプラットフォームとミニアプリ|Multiplateforme et mini-apps|Multiplataforma y miniapps|Cross-Plattform und Mini-Apps|Кроссплатформенные и мини-приложения|크로스 플랫폼 및 미니 앱',
+    web: '网页端|網頁端|དྲ་ངོས།|Web|ウェブ|Web|Web|Web|Веб|웹',
+    gateway: '将 api.example.com 换成自己的业务后端。客户端只传会话凭据，由后端校验请求并添加业务密钥。|將 api.example.com 換成自己的業務後端。用戶端只傳工作階段憑證，由後端驗證請求並加入業務金鑰。|api.example.com རང་གི་ཞབས་ཞུ་ཆས་སུ་བརྗེ། སྤྱོད་མཁན་ཕྱོགས་ནས་གླེང་མོལ་གྱི་དཔང་རྟགས་ཁོ་ན་སྤྲོད། གསང་ལྡེ་ཞབས་ཞུ་ཆས་སུ་ཉར།|Replace api.example.com with your backend. Send only a session token. Your server validates the request and adds the API key.|api.example.com を自社のサーバーに置き換えます。アプリはセッショントークンだけを渡し、サーバーが検証後に API キーを追加します。|Remplacez api.example.com par votre serveur. Le client envoie son jeton de session. Le serveur vérifie la requête et ajoute la clé API.|Sustituye api.example.com por tu servidor. Envía solo el token de sesión. El servidor valida la solicitud y añade la clave de API.|Ersetze api.example.com durch dein Backend. Die App sendet nur das Sitzungstoken. Der Server prüft die Anfrage und ergänzt den API-Schlüssel.|Замените api.example.com адресом своего сервера. Клиент передаёт токен сессии. Сервер проверяет запрос и добавляет ключ API.|api.example.com을 자체 서버 주소로 바꾸세요. 앱은 세션 토큰만 보내고 서버에서 요청을 검증한 뒤 API 키를 추가합니다.',
     theme: '主题|主題|བཟོ་ལྟ།|Theme|テーマ|Thème|Tema|Design|Тема|테마',
     language: '语言|語言|སྐད་ཡིག|Language|言語|Langue|Idioma|Sprache|Язык|언어',
     light: '白天|白天|འོད་གསལ།|Light|ライト|Clair|Claro|Hell|Светлая|라이트',

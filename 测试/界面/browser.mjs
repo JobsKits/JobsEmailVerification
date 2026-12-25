@@ -43,6 +43,107 @@ const faults = [];
 const browser = await chromium.launch({ channel: process.env.JEV_BROWSER || 'chrome', headless: true });
 const ctx = await browser.newContext({ locale: 'zh-CN', viewport: { width: 1440, height: 960 }, serviceWorkers: 'block' });
 
+async function checkEnvelope(home) {
+  const button = home.locator('#envelope');
+  const canvas = button.locator('canvas');
+  await home.locator('.art.in-3d canvas').waitFor();
+  assert.ok(await home.locator('.flat-envelope').first().isHidden());
+  assert.ok(await canvas.evaluate(c => c.width > 0 && !c.getContext('webgl2').isContextLost()));
+
+  // 减少动态效果时姿态在下一帧到位，直接比较画面，避免只核对按钮文案。
+  async function frame() {
+    await home.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    return canvas.screenshot();
+  }
+  const label = () => button.getAttribute('aria-label');
+  const opened = await frame();
+  assert.equal(await label(), '收起验证信封');
+  await button.click();
+  assert.equal(await label(), '打开验证信封');
+  assert.ok(!opened.equals(await frame()), '点击应合上信封');
+  await button.press('Enter');
+  assert.equal(await label(), '收起验证信封');
+  const centered = await frame();
+  await button.press('ArrowRight');
+  assert.ok(!centered.equals(await frame()), '方向键应旋转信封');
+  await button.press('Escape');
+  assert.ok(centered.equals(await frame()), 'Escape 应恢复正面');
+  const box = await canvas.boundingBox();
+  await home.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await home.mouse.down();
+  await home.mouse.move(box.x + box.width * .7, box.y + box.height * .6, {steps:4});
+  assert.ok(!centered.equals(await frame()), '拖动应改变视角');
+  await home.mouse.up();
+  assert.equal(await label(), '收起验证信封', '拖动结束不应切换开合');
+  await button.tap();
+  assert.equal(await label(), '打开验证信封');
+  await button.press('Space');
+  assert.equal(await label(), '收起验证信封');
+}
+
+async function checkExamples(home) {
+  const expected = ['node','objc','swift','java','kotlin','arkts','cangjie','rn','dart','js','ts','react','vue','uni','wx'];
+  const methods = ['send','verify','status','consume','confirm'];
+  const platform = home.locator('#platform');
+  const code = home.locator('#snippet');
+  const values = await platform.locator('option').evaluateAll(items => items.map(item => item.value));
+  assert.deepEqual(values.sort(), [...expected].sort());
+  assert.equal(await platform.inputValue(), 'node');
+  assert.equal(await home.locator('#methods [role=tab]').count(), methods.length);
+  for (const method of methods) {
+    const tab = home.locator('#tab-' + method);
+    const icon = tab.locator('svg[aria-hidden=true]:first-child');
+    assert.equal(await icon.locator('use').getAttribute('href'), '#op-' + method);
+    assert.ok(await icon.evaluate(svg => svg.getBBox().width > 0 && svg.getBBox().height > 0));
+    assert.ok(await tab.locator('strong').textContent());
+    assert.equal(await tab.locator('code').textContent(), (method === 'status' ? 'GET' : 'POST') + ' /v1/email/' + method);
+  }
+  // 所有操作均通过真实控件切换。复制仅在页面内存中验证，不触碰系统剪贴板。
+  assert.ok(await home.evaluate(() => navigator.clipboard === window.mockClipboard && !!window.mockClipboard));
+  for (const key of expected) {
+    await platform.selectOption(key);
+    for (const method of methods) {
+      const name = key + '/' + method;
+      const tab = home.locator('#tab-' + method);
+      await tab.click();
+      assert.equal(await tab.getAttribute('aria-selected'), 'true', name);
+      assert.equal(await home.locator('#example').getAttribute('aria-labelledby'), 'tab-' + method);
+      const text = await code.textContent();
+      assert.ok(text.includes('/v1/email/' + method), name);
+      assert.equal(text.includes('Idempotency-Key'), method === 'send', name);
+      assert.equal(text.includes('JEV_API_KEY'), key === 'node' && method !== 'confirm', name);
+      if (key !== 'node') {
+        assert.ok(text.includes('https://api.example.com/') && text.includes('sessionToken'), name);
+        assert.ok(!text.includes('X-App-Id'), name);
+      }
+      await home.locator('#copy-code').click();
+      assert.equal(await home.evaluate(() => window.mockClipboard.value), text, name);
+    }
+  }
+  await home.locator('#tab-confirm').press('ArrowDown');
+  assert.equal(await home.locator('#tab-send').getAttribute('aria-selected'), 'true');
+  await home.locator('#tab-send').press('End');
+  await platform.selectOption('cangjie');
+  assert.equal(await home.locator('#tab-confirm').getAttribute('aria-selected'), 'true');
+  const source = await code.textContent();
+  for (const lang of ['en','zh-Hant','bo','ja','fr','es','de','ru','ko','zh-Hans']) {
+    await home.locator('#language').click();
+    await home.locator('#picker button[lang="' + lang + '"]').click();
+    assert.equal(await home.locator('html').getAttribute('lang'), lang);
+    assert.equal(await platform.inputValue(), 'cangjie');
+    assert.equal(await code.textContent(), source);
+    assert.equal(await home.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, lang);
+    if (lang === 'en') {
+      assert.equal(await platform.getAttribute('aria-label'), 'Platform and language');
+      assert.equal(await home.locator('#envelope').getAttribute('aria-label'), 'Close verification envelope');
+    }
+  }
+  await home.locator('#theme').click();
+  await home.locator('#picker button').nth(1).click();
+  assert.equal(await home.locator('html').getAttribute('data-scheme'), 'dark');
+  assert.equal(await code.textContent(), source);
+}
+
 // 官网与后台分属不同来源。拦截全部外部请求，确认只有公开探针可跨域。
 async function checkPublicSite() {
   const site = 'https://docs.invalid/';
@@ -50,10 +151,20 @@ async function checkPublicSite() {
   const address = ['https://example-test.demo.workers.dev', 'https://example.demo.workers.dev'];
   const sha = 'a'.repeat(40);
   const checked = [];
-  const context = await browser.newContext({ locale:'zh-CN', serviceWorkers:'block' });
+  const assets = new Set(['index.html','mark.svg','style.css','main.js','locale.js',
+    'mobile.js','harmony.js','examples.js','envelope.js']);
+  const three = new URL('../../node_modules/three/build/', import.meta.url);
+  // 单独使用离线测试进程，软件 WebGL 不影响其它浏览器上下文。
+  const demo = await chromium.launch({ channel:process.env.JEV_BROWSER || 'chrome', headless:true,
+    args:['--enable-unsafe-swiftshader','--use-angle=swiftshader'] });
+  const context = await demo.newContext({ locale:'zh-CN', hasTouch:true, reducedMotion:'reduce', serviceWorkers:'block' });
   try {
     const home = await context.newPage();
-    home.setDefaultTimeout(5000);
+    home.setDefaultTimeout(10000);
+    await home.addInitScript(() => {
+      window.mockClipboard = {async writeText(text) { this.value = text; }};
+      Object.defineProperty(navigator, 'clipboard', {value:window.mockClipboard});
+    });
     home.on('pageerror', error => faults.push(error.message));
     await context.route('**/*', async route => {
       const req = route.request();
@@ -62,7 +173,10 @@ async function checkPublicSite() {
       const index = address.indexOf(u.origin);
       if (req.method() === 'GET' && !req.headers().authorization && !req.headers().cookie) {
         if (u.origin + '/' === site) {
-          if (['index.html','mark.svg','style.css','main.js','locale.js'].includes(file)) {
+          if (file === 'three.module.min.js' || file === 'three.core.min.js') {
+            return route.fulfill({ path:fileURLToPath(new URL(file, three)) });
+          }
+          if (assets.has(file)) {
             return route.fulfill({ path:fileURLToPath(new URL(file, root)) });
           }
           if (file === 'deployment.json') {
@@ -83,6 +197,7 @@ async function checkPublicSite() {
     await home.goto(site);
     await home.locator('#revision').waitFor();
     assert.equal(await home.locator('.external a[href$="/admin"]').getAttribute('href'), address[1] + '/admin');
+    await checkEnvelope(home);
     assert.deepEqual(checked, []);
     await home.locator('#check').click();
     await home.locator('.now[data-state=good]').nth(1).waitFor();
@@ -93,16 +208,28 @@ async function checkPublicSite() {
       await home.waitForFunction(() => window.scrollY > 0);
       assert.equal(await home.evaluate(() => document.documentElement.scrollWidth), width);
     }
-    for (const method of ['send','verify','status','consume','confirm']) {
-      await home.locator('#tab-' + method).click();
-      assert.ok((await home.locator('#snippet').textContent()).includes('/v1/email/' + method));
-    }
+    await checkExamples(home);
     await home.locator('#end').click();
     await home.locator('#end:disabled').waitFor();
     await home.locator('#start').click();
     await home.locator('#start:disabled').waitFor();
+    // 无 WebGL 时仍能阅读文档、切换代码，并恢复保存的平台偏好。
+    await home.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type.startsWith('webgl') ? null : get.call(this, type, ...args);
+      };
+    });
+    await home.reload();
+    await home.locator('#revision').waitFor();
+    assert.ok(await home.locator('#envelope').isHidden());
+    assert.ok(await home.locator('.flat-envelope').first().isVisible());
+    assert.equal(await home.locator('#platform').inputValue(), 'cangjie');
+    await home.locator('#tab-status').click();
+    assert.match(await home.locator('#snippet').textContent(), /\/v1\/email\/status/);
+    assert.deepEqual(checked.sort(), address.flatMap(a => [a+'/healthz',a+'/readyz']).sort());
   } finally {
-    await context.close();
+    await demo.close();
   }
 }
 

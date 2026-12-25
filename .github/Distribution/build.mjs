@@ -21,7 +21,9 @@ const tar = (cwd, ...args) => execFileSync('tar', args, {
 
 function checkedSource(file) {
   const tooling = /^(?:\.gitignore|\.github\/(?:workflows\/(?:CI|Release|Deploy)\.yml|Distribution\/(?:build\.mjs|files\.json|README\.md)))$/.test(file);
-  if (!tooling && (!/^(?:代码|测试|需求|部署)\/|^官网\/(?:index\.html|mark\.svg|style\.css|main\.js|locale\.js)$|^(?:AGENTS\.md|README\.md|TODO\/TODO\.md|package(?:-lock)?\.json)$/.test(file) ||
+  const site = /^官网\/(?:index\.html|mark\.svg|style\.css|(?:main|locale|envelope|examples|mobile|harmony)\.js)$/.test(file);
+  const project = /^(?:代码|测试|需求|部署)\/|^(?:AGENTS\.md|README\.md|TODO\/TODO\.md|package(?:-lock)?\.json)$/.test(file);
+  if (!tooling && ((!site && !project) ||
       /(?:^|\/)(?:\.|node_modules\/)|\\|:|[\r\n]/.test(file) ||
       !/\.(?:md|m?js|jsonc?|sql|gs|html|css|svg|cmd|command|ps1|desktop|sh)$/.test(file) ||
       /\.local\.|(?:^|\/)(?:config|credentials|secrets)\.json$/i.test(file))) {

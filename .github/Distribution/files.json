@@ -46,6 +46,10 @@
     "官网/mark.svg",
     "官网/main.js",
     "官网/locale.js",
+    "官网/envelope.js",
+    "官网/examples.js",
+    "官网/mobile.js",
+    "官网/harmony.js",
     "部署/Cloudflare/wrangler.jsonc",
     "部署/GoogleAppsScript/README.md",
     "部署/GoogleAppsScript/publish.mjs",
@@ -80,6 +84,7 @@
     "测试/部署/sandbox.test.mjs",
     "测试/部署/wizard.test.mjs",
     "测试/部署/pages.test.mjs",
+    "测试/部署/examples.test.mjs",
     "测试/邮件/gmail.test.mjs",
     "测试/邮件/publish.test.mjs",
     "测试/邮件/providers.test.mjs"
