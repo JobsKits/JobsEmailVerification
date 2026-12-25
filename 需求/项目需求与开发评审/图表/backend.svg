@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="584" viewBox="0 0 860 584" role="img" aria-labelledby="title">
+  <title id="title">服务端架构</title>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9"><path d="M0 0 10 5 0 10Z" fill="#547273"/></marker></defs>
+  <rect x="1" y="1" width="858" height="582" rx="15" fill="#f7faf9" stroke="#d4e2e0"/>
+  <g fill="none" stroke="#547273" stroke-width="1.8" marker-end="url(#arrow)">
+    <path id="edge-A-V" d="M166 76 V90 Q166 99 175 99 H245 Q254 99 254 108 V121"/>
+    <path id="edge-B-V" d="M443 76 V90 Q443 99 434 99 H365 Q356 99 356 108 V121"/>
+    <path id="edge-O-P" d="M708 76 V148"/>
+    <path id="edge-V-E" d="M305 169 V206"/>
+    <path id="edge-E-R" d="M305 274 V314"/>
+    <path id="edge-E-D" d="M456 240 H616 Q626 240 626 250 V312"/>
+    <path id="edge-P-D" d="M708 216 V309"/>
+    <path id="edge-R-D" d="M456 348 H592"/>
+    <path id="edge-R-G" d="M240 382 V397 Q240 405 232 405 H176 Q168 405 168 413 V431"/>
+    <path id="edge-R-S" d="M370 382 V397 Q370 405 378 405 H462 Q470 405 470 413 V441"/>
+    <path id="edge-G-M" d="M168 499 V512"/>
+    <path id="edge-M-U" d="M253 536 H608"/>
+    <path id="edge-S-U" d="M582.5 465 H698 Q708 465 708 475 V512"/>
+  </g>
+  <g font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" text-anchor="middle">
+  <g id="node-A"><rect x="47" y="28" width="238" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="166" y="58" font-size="17" fill="#213636" font-weight="600">业务 A 后端 · 账户库 A</text></g>
+  <g id="node-B"><rect x="324" y="28" width="238" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="443" y="58" font-size="17" fill="#213636" font-weight="600">业务 B 后端 · 账户库 B</text></g>
+  <g id="node-O"><rect x="599" y="28" width="218" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="708" y="58" font-size="17" fill="#213636" font-weight="600">总控 /admin</text></g>
+  <g id="node-V"><rect x="177.5" y="121" width="255" height="48" rx="11" fill="#193a3a" stroke="#193a3a" stroke-width="1.4"/><text x="305" y="151" font-size="17" fill="#ffffff" font-weight="600">HTTPS /v1/email</text></g>
+  <g id="node-P"><rect x="599" y="148" width="218" height="68" rx="11" fill="#e9f1ff" stroke="#88aee9" stroke-width="1.4"/><text x="708" y="176" font-size="17" fill="#1d487b" font-weight="600">管理 API</text><text x="708" y="199" font-size="16" fill="#1d487b" font-weight="500">会话、策略、事件</text></g>
+  <g id="node-E"><rect x="154" y="206" width="302" height="68" rx="11" fill="#e1f6ef" stroke="#57b89f" stroke-width="1.4"/><text x="305" y="234" font-size="17" fill="#115747" font-weight="600">验证核心</text><text x="305" y="257" font-size="16" fill="#115747" font-weight="500">鉴权、幂等、期限、单次领取</text></g>
+  <g id="node-R"><rect x="154" y="314" width="302" height="68" rx="11" fill="#e1f6ef" stroke="#57b89f" stroke-width="1.4"/><text x="305" y="342" font-size="17" fill="#115747" font-weight="600">通道路由</text><text x="305" y="365" font-size="16" fill="#115747" font-weight="500">首选、预占额度与冷却</text></g>
+  <g id="node-D"><path d="M592 319 a116 10 0 1 1 232 0 v58 a116 10 0 0 1 -232 0Z M592 319 a116 10 0 0 0 232 0" fill="#e9f1ff" stroke="#88aee9" stroke-width="1.4"/><text x="708" y="359" font-size="17" fill="#1d487b" font-weight="600">云端 D1 或自托管 SQLite</text></g>
+  <g id="node-G"><rect x="41" y="431" width="254" height="68" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="168" y="459" font-size="17" fill="#213636" font-weight="600">Google Apps Script</text><text x="168" y="482" font-size="16" fill="#213636" font-weight="500">签名与防重放</text></g>
+  <g id="node-S"><rect x="357.5" y="441" width="225" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="470" y="471" font-size="17" fill="#213636" font-weight="600">可选 Brevo / Resend</text></g>
+  <g id="node-M"><rect x="83" y="512" width="170" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="168" y="542" font-size="17" fill="#213636" font-weight="600">Gmail</text></g>
+  <g id="node-U"><rect x="608" y="512" width="200" height="48" rx="11" fill="#193a3a" stroke="#193a3a" stroke-width="1.4"/><text x="708" y="542" font-size="17" fill="#ffffff" font-weight="600">收件人</text></g>
+  </g>
+</svg>

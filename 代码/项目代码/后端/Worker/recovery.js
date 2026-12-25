@@ -5,6 +5,15 @@ import { dispatch } from './routing.js'
 const lifetime = 300
 const encode = value => new TextEncoder().encode(value)
 
+// Only the configured address can be hinted. Hide at least one character, even for short names.
+export function recoveryHint(address) {
+  if (!mailbox(address)) return null
+  const [name, domain] = address.split('@')
+  const visible = Math.min(3, name.length - 1)
+  const hint = name.slice(0, visible) + '*'.repeat(name.length - visible) + '@' + domain
+  return hint === address ? null : hint
+}
+
 export async function credential(db) {
   const account = await sql(db, 'SELECT salt,digest FROM admin_credential WHERE singleton=1').first()
   // A missing row must never reactivate the initial password.

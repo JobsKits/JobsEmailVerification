@@ -75,7 +75,7 @@ test('独立沙箱跑通数字码及链接，包含错误鉴权、幂等、互�
 
 test('沙箱拒绝管理员入口、非保留地址、其他实例与遗留发件绑定', async t => {
   const {call,env,fetch} = setup(t)
-  for (const path of ['/','/admin','/admin.js','/admin/api/login']) await call(path,404)
+  for (const path of ['/','/admin','/admin.js','/admin/api/login','/admin/api/recovery-hint']) await call(path,404)
   for (const path of ['/admin/api/forgot','/admin/api/reset-password']) await call(path,404,{email:'owner@example.com'})
   const data = {email:'user@other.invalid',purpose:'register'}
   const blocked = await call(api+'send',422,data)

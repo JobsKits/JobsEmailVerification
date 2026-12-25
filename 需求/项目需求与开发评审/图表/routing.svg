@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="616" viewBox="0 0 860 616" role="img" aria-labelledby="title">
+  <title id="title">投递策略与状态</title>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9"><path d="M0 0 10 5 0 10Z" fill="#547273"/></marker></defs>
+  <rect x="1" y="1" width="858" height="614" rx="15" fill="#f7faf9" stroke="#d4e2e0"/>
+  <g fill="none" stroke="#547273" stroke-width="1.8" marker-end="url(#arrow)">
+    <path id="edge-A-B" d="M423 74 V116"/>
+    <path id="edge-B-C" d="M540 140 H610"/>
+    <path id="edge-B-D" d="M423 164 V210"/>
+    <path id="edge-D-E" d="M423 258 V312"/>
+    <path id="edge-D-I" d="M540 234 H708 Q718 234 718 244 V302"/>
+    <path id="edge-E-F" d="M423 360 V432"/>
+    <path id="edge-F-G" d="M306 456 H260"/>
+    <path id="edge-G-D" d="M157 422 V397 Q157 389 165 389 H278 Q289 389 289 378 V291 M289 283 V245 Q289 234 300 234 H306"/>
+    <path id="edge-F-I" d="M540 456 H708 Q718 456 718 446 V370"/>
+    <path id="edge-E-I" d="M519 336 H615"/>
+    <path id="edge-E-H" d="M365 312 V297 Q365 287 355 287 H167 Q157 287 157 297 V302"/>
+    <path id="edge-H-J" d="M54 336 H33 Q23 336 23 346 V497 Q23 507 33 507 H147 Q157 507 157 517 V529"/>
+    <path id="edge-J-K" d="M272 553 H407"/>
+  </g>
+  <g font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" text-anchor="middle">
+  <g id="node-A"><rect x="263" y="26" width="320" height="48" rx="11" fill="#193a3a" stroke="#193a3a" stroke-width="1.4"/><text x="423" y="56" font-size="17" fill="#ffffff" font-weight="600">下游提交邮箱、用途和幂等键</text></g>
+  <g id="node-B"><path d="M324 116 h198 l18 24 -18 24 h-198 l-18 -24Z" fill="#fff0e8" stroke="#f5936b" stroke-width="1.4"/><text x="423" y="146" font-size="17" fill="#993813" font-weight="600">已受理过相同请求？</text></g>
+  <g id="node-C"><rect x="610" y="116" width="216" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="718" y="146" font-size="17" fill="#213636" font-weight="600">返回同一编号或原失败</text></g>
+  <g id="node-D"><path d="M324 210 h198 l18 24 -18 24 h-198 l-18 -24Z" fill="#fff0e8" stroke="#f5936b" stroke-width="1.4"/><text x="423" y="240" font-size="17" fill="#993813" font-weight="600">有可预占的通道？</text></g>
+  <g id="node-E"><rect x="327" y="312" width="192" height="48" rx="11" fill="#e1f6ef" stroke="#57b89f" stroke-width="1.4"/><text x="423" y="342" font-size="17" fill="#115747" font-weight="600">预占名额后提交邮件</text></g>
+  <g id="node-F"><path d="M324 432 h198 l18 24 -18 24 h-198 l-18 -24Z" fill="#fff0e8" stroke="#f5936b" stroke-width="1.4"/><text x="423" y="462" font-size="17" fill="#993813" font-weight="600">已开启自动切换？</text></g>
+  <g id="node-G"><rect x="54" y="422" width="206" height="68" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="157" y="450" font-size="17" fill="#213636" font-weight="600">冷却当前通道</text><text x="157" y="473" font-size="16" fill="#213636" font-weight="500">继续检查下一路</text></g>
+  <g id="node-I"><rect x="615" y="302" width="206" height="68" rx="11" fill="#fff3f0" stroke="#e2978a" stroke-width="1.4"/><text x="718" y="330" font-size="17" fill="#922f27" font-weight="600">请求失败</text><text x="718" y="353" font-size="16" fill="#922f27" font-weight="500">总控显示告警</text></g>
+  <g id="node-H"><rect x="54" y="302" width="206" height="68" rx="11" fill="#e1f6ef" stroke="#57b89f" stroke-width="1.4"/><text x="157" y="330" font-size="17" fill="#115747" font-weight="600">等待验证</text><text x="157" y="353" font-size="16" fill="#115747" font-weight="500">不自动重复投递</text></g>
+  <g id="node-J"><rect x="42" y="529" width="230" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="157" y="559" font-size="17" fill="#213636" font-weight="600">数字码或主动确认成功</text></g>
+  <g id="node-K"><rect x="407" y="529" width="292" height="48" rx="11" fill="#193a3a" stroke="#193a3a" stroke-width="1.4"/><text x="553" y="559" font-size="17" fill="#ffffff" font-weight="600">原业务在有效期内领取一次</text></g>
+    <text x="575" y="128" font-size="15" fill="#405e60" font-weight="500">是</text>
+    <text x="439" y="192" font-size="15" fill="#405e60" font-weight="500">否</text>
+    <text x="439" y="290" font-size="15" fill="#405e60" font-weight="500">是</text>
+    <text x="627" y="222" font-size="15" fill="#405e60" font-weight="500">否</text>
+    <text x="532" y="402" font-size="15" fill="#405e60" font-weight="500">明确超额或通道拒绝服务</text>
+    <text x="283" y="444" font-size="15" fill="#405e60" font-weight="500">是</text>
+    <text x="625" y="444" font-size="15" fill="#405e60" font-weight="500">否</text>
+    <text x="567" y="323" font-size="15" fill="#405e60" font-weight="500">收件人被拒</text>
+    <text x="158" y="273" font-size="15" fill="#405e60" font-weight="500">已受理或投递结果未知</text>
+  </g>
+</svg>

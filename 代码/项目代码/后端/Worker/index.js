@@ -8,6 +8,7 @@ import { admin } from './admin.js'
 const methods = new Map(Object.entries({
   '/v1/email/send':'POST', '/v1/email/status':'GET', '/v1/email/verify':'POST',
   '/v1/email/consume':'POST', '/v1/email/confirm':'POST',
+  '/admin/api/recovery-hint':'GET',
   '/admin/api/forgot':'POST', '/admin/api/reset-password':'POST',
   '/admin/api/login':'POST', '/admin/api/logout':'POST',
   '/admin/api/overview':'GET', '/admin/api/routing':'PUT'

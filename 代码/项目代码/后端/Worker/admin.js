@@ -1,5 +1,5 @@
 import { sql, requireThat, randomToken, day, iso, throttle } from './common.js'
-import { credential, forgot, matches, resetPassword } from './recovery.js'
+import { credential, forgot, matches, recoveryHint, resetPassword } from './recovery.js'
 import { routing, updateRouting } from './routing.js'
 
 const cookieName = '__Host-jev'
@@ -25,6 +25,9 @@ async function overview(ctx) {
 
 export async function admin(ctx, path, body) {
   const { request, env, db, now, tag } = ctx
+  if (path === 'recovery-hint') {
+    return Response.json({hint:recoveryHint(env.ADMIN_RECOVERY_EMAIL)})
+  }
   if (path === 'forgot') return forgot(ctx, body)
   if (path === 'reset-password') {
     await resetPassword(ctx, body)

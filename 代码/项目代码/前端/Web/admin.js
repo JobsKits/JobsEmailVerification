@@ -11,9 +11,12 @@
   const forgot = byId('forgot');
   const resetPassword = byId('resetPassword');
   const email = byId('recoveryEmail');
+  const recoveryHint = byId('recoveryHint');
   const code = byId('recoveryCode');
   const newPassword = byId('newPassword');
   const confirmation = byId('confirmPassword');
+  const minPasswordLength = 16;
+  const passwordFields = [newPassword, confirmation].map(setupPasswordField);
   const controls = new Map();
   const summary = byId('console');
   const empty = '—';
@@ -33,6 +36,7 @@
   let recoveryTimer;
   let recoveryAction = '';
   let recoveryError = '';
+  let hintGeneration = 0;
 
   const node = (tag, value, className) => {
     const el = document.createElement(tag);
@@ -273,11 +277,73 @@
     draw();
   }
 
+  function clearRecoveryHint() {
+    hintGeneration++;
+    recoveryHint.textContent = '';
+  }
+
+  async function loadRecoveryHint() {
+    const generation = ++hintGeneration;
+    try {
+      const { hint } = await request('/admin/api/recovery-hint');
+      if (generation !== hintGeneration || typeof hint !== 'string' || hint.length > 254) return;
+      if (/^[\w.!#$%&'*+/=?^{}|~-]{0,3}\*+@[\w.-]+\.[a-z0-9-]+$/i.test(hint)) {
+        recoveryHint.textContent = hint;
+      }
+    } catch {
+      // 提示不可用时仍可手动输入邮箱。
+    }
+  }
+
+  function setupPasswordField(input) {
+    const actions = byId('passwordActions').content.cloneNode(true);
+    const clear = actions.querySelector('.clear-password');
+    const toggle = actions.querySelector('.toggle-password');
+    for (const button of [clear, toggle]) button.setAttribute('aria-controls', input.id);
+    input.after(actions);
+    function update() {
+      const visible = input.type === 'text';
+      clear.disabled = input.readOnly || !input.value;
+      toggle.disabled = input.readOnly;
+      toggle.setAttribute('aria-pressed', String(visible));
+      clear.title = t('clearField') + ' · ' + t(input.id);
+      toggle.title = t(visible ? 'hideField' : 'showField') + ' · ' + t(input.id);
+      clear.setAttribute('aria-label', clear.title);
+      toggle.setAttribute('aria-label', toggle.title);
+    }
+    toggle.onclick = () => {
+      input.type = input.type === 'password' ? 'text' : 'password';
+      update();
+    };
+    input.oninput = () => {
+      if (!input.value) input.type = 'password';
+      if (recoveryError === 'passwordMismatch' || (input === newPassword &&
+          ['passwordRules', 'passwordShort'].includes(recoveryError))) recoveryError = '';
+      drawRecovery();
+    };
+    clear.onclick = () => {
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    };
+    return { input, update };
+  }
+
+  function resetFields() {
+    resetPassword.reset();
+    for (const { input, update } of passwordFields) {
+      input.type = 'password';
+      update();
+    }
+    byId('passwordLength').textContent = '';
+  }
+
   function closeRecovery(success = false) {
     window.clearTimeout(recoveryTimer);
     recovery.hidden = true;
+    clearRecoveryHint();
     forgot.reset();
-    resetPassword.reset();
+    resetFields();
     requestId = recoveryError = recoveryAction = '';
     byId('recoveryError').textContent = '';
     login.hidden = byId('forgotPassword').hidden = false;
@@ -294,7 +360,7 @@
     const pending = Boolean(recoveryAction);
     if (requestId && !pending && (now >= expiresAt || wrongCodes >= 5)) {
       requestId = '';
-      resetPassword.reset();
+      resetFields();
       recoveryError = 'invalidCode';
     }
     for (const id of ['sendCode', 'resendCode', 'submitPassword']) {
@@ -307,16 +373,24 @@
     }
     byId('backToLogin').disabled = pending;
     email.readOnly = pending;
-    for (const input of [code, newPassword, confirmation]) {
-      input.readOnly = pending || !requestId;
+    code.readOnly = pending || !requestId;
+    for (const { input, update } of passwordFields) {
+      input.readOnly = code.readOnly;
+      if (input.readOnly) input.type = 'password';
+      update();
     }
+    const remaining = minPasswordLength - newPassword.value.length;
+    const short = remaining > 0 ? t('passwordShort').replace('{n}', number(remaining)) : '';
+    const length = byId('passwordLength');
+    const hint = newPassword.value && recoveryError !== 'passwordShort' ? short : '';
+    if (length.textContent !== hint) length.textContent = hint;
     const error = byId('recoveryError');
-    const message = recoveryError && t(recoveryError);
+    const message = recoveryError === 'passwordShort' ? short : recoveryError && t(recoveryError);
     if (error.textContent !== message) error.textContent = message;
     byId('passwordRules').hidden = recoveryError === 'passwordRules';
     email.setAttribute('aria-invalid', String(recoveryError === 'invalidEmail'));
     code.setAttribute('aria-invalid', String(recoveryError === 'invalidCode'));
-    newPassword.setAttribute('aria-invalid', String(recoveryError === 'passwordRules'));
+    newPassword.setAttribute('aria-invalid', String(['passwordRules', 'passwordShort'].includes(recoveryError)));
     confirmation.setAttribute('aria-invalid', String(recoveryError === 'passwordMismatch'));
     if (!pending && (wait > 0 || requestId)) {
       recoveryTimer = window.setTimeout(drawRecovery, wait > 0 ? 1000 : expiresAt - now);
@@ -331,6 +405,7 @@
     recovery.hidden = forgot.hidden = false;
     draw();
     email.focus();
+    loadRecoveryHint();
   };
   byId('backToLogin').onclick = () => {
     if (recoveryAction) return;
@@ -353,7 +428,8 @@
         return recoveryFailure('invalidCode', code);
       }
       const value = newPassword.value;
-      if (!value.trim() || value.length < 16 || value.length > 128) {
+      if (value.length < minPasswordLength) return recoveryFailure('passwordShort', newPassword);
+      if (!value.trim() || value.length > 128) {
         return recoveryFailure('passwordRules', newPassword);
       }
       if (value !== confirmation.value) return recoveryFailure('passwordMismatch', confirmation);
@@ -383,6 +459,7 @@
         resendAt = Date.now() + 60000;
         expiresAt = Date.now() + 300000;
         code.value = '';
+        clearRecoveryHint();
         forgot.hidden = true;
         resetPassword.hidden = false;
         draw();

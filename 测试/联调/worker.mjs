@@ -52,6 +52,9 @@ try {
   await call('/readyz')
   const page=await mf.dispatchFetch(env.PUBLIC_ORIGIN+'/admin')
   assert.match(await page.text(),/JobsEmailVerification/)
+  const hint=await call('/admin/api/recovery-hint')
+  assert.deepEqual(hint.data,{hint:'own**@example.com'})
+  assert.equal(outbox.length,0)
   const login=await call('/admin/api/login',{username:'admin',password:env.ADMIN_PASSWORD})
   const session={cookie:login.headers.get('set-cookie').split(';')[0]}
   const initial=(await call('/admin/api/overview',null,200,'GET',session)).data

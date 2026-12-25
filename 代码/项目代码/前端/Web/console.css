@@ -163,7 +163,32 @@ main.wrap { padding-bottom: max(44px, env(safe-area-inset-bottom)) }
 #gate:has(#resetPassword:not([hidden])) { margin-top: clamp(16px, 4vh, 48px); padding-block: 24px }
 #gate:has(#resetPassword:not([hidden])) .stamp { display: none }
 #resetPassword label { margin-top: 14px }
-#passwordRules { margin-top: 6px }
+#recoveryHint, #passwordLength, #passwordRules { margin-top: 6px }
+#recoveryHint { color: var(--ink); font-size: 1rem; overflow-wrap: anywhere }
+#passwordLength { color: var(--warn); font-weight: 600 }
+.password-field {
+  --action-width: 44px;
+  display: grid;
+  grid-template-columns: 1fr repeat(2, var(--action-width)) 1px;
+  align-items: center;
+  margin-top: 6px;
+}
+.password-field input { grid-area: 1 / 1 / 2 / -1; margin: 0; padding-inline-end: calc(2 * var(--action-width) + .4rem) }
+.password-field input::-ms-reveal { display: none }
+.password-field button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  border: 0;
+  background: transparent;
+  outline-offset: -4px;
+}
+.password-field .clear-password { grid-area: 1 / 2 }
+.password-field .toggle-password { grid-area: 1 / 3 }
+.toggle-password[aria-pressed=true] { color: var(--accent) }
+.toggle-password[aria-pressed=true] .eye-closed,
+.toggle-password[aria-pressed=false] .eye-open { display: none }
 #recovery [aria-invalid=true] { border-color: var(--bad) }
 .code-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-top: 6px }
 .code-row input { margin: 0; flex: 1 1 7rem; letter-spacing: .16em; font-variant-numeric: tabular-nums }

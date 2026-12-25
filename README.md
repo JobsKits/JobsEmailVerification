@@ -61,6 +61,12 @@
 
 ### 2.1、<span id="backend">服务端架构</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
+![独立业务后端经验证服务、数据库和邮件通道向收件人发送邮件](./需求/项目需求与开发评审/图表/backend.svg)
+
+<details>
+<summary>查看 Mermaid 源码</summary>
+
+~~~~markdown
 ```mermaid
 flowchart TB
     A["业务 A 后端 · 账户库 A"] --> V["HTTPS /v1/email"]
@@ -77,11 +83,20 @@ flowchart TB
     M --> U["收件人"]
     S --> U
 ```
+~~~~
+
+</details>
 
 [HTTP 入口](./代码/项目代码/后端/Worker/index.js)与[投递适配器](./代码/项目代码/后端/Mail/index.js)分离。换已有通道只调整后台策略。接入新供应商时在本项目内增加适配器、配置、管理选项和测试。下游继续提交同样的字段，无需识别供应商。统一账户中心未来可以作为一个新业务接入。
 
 ### 2.2、<span id="frontend">浏览器与账户边界</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
+![总控会话、业务账户和邮件确认页的权限边界](./需求/项目需求与开发评审/图表/frontend.svg)
+
+<details>
+<summary>查看 Mermaid 源码</summary>
+
+~~~~markdown
 ```mermaid
 flowchart LR
     M["运营人员"] --> A["/admin 管理页"]
@@ -95,11 +110,20 @@ flowchart LR
     T --> X["同一条验证记录"]
     V --> X
 ```
+~~~~
+
+</details>
 
 收件人点击邮件链接后还需按一次「确认邮箱」，邮件预览本身不会通过验证。业务后端保留原操作会话，只在领取成功后继续。邮件链接不会登录其他产品或合并账号。管理密码、业务密钥与发信密钥相互独立。两页直接由验证服务提供，不需要额外开通静态站点。
 
 ### 2.3、<span id="policy">投递策略与状态</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
+![请求幂等、预占通道额度、冷却切换和一次性领取](./需求/项目需求与开发评审/图表/routing.svg)
+
+<details>
+<summary>查看 Mermaid 源码</summary>
+
+~~~~markdown
 ```mermaid
 flowchart TD
     A["下游提交邮箱、用途和幂等键"] --> B{"已受理过相同请求？"}
@@ -116,6 +140,9 @@ flowchart TD
     H --> J["数字码或主动确认成功"]
     J --> K["原业务在有效期内领取一次"]
 ```
+~~~~
+
+</details>
 
 首选 Gmail，默认允许自动切换。按首选优先，再依次检查 Gmail、[**Brevo**](https://developers.brevo.com/)、[**Resend**](https://resend.com/docs) 中尚未尝试的通道。跳过未配置、停用、已耗尽和冷却中的通道。配额恢复后新请求重新优先选择首选。当前请求不会因后台改版而无条件重发。
 
@@ -139,6 +166,12 @@ flowchart TD
 
 [MacOS 操作说明](./部署/MacOS/README.md) · [部署快捷入口](./部署/MacOS/【MacOS】部署（快捷入口）.command)
 
+![MacOS 部署流程，从 zsh 快捷入口到健康检查](./需求/项目需求与开发评审/图表/macos.svg)
+
+<details>
+<summary>查看 Mermaid 源码</summary>
+
+~~~~markdown
 ```mermaid
 flowchart TD
     A["MacOS · zsh 快捷入口"] --> B["体检路径与工具，准备依赖"]
@@ -151,11 +184,20 @@ flowchart TD
     F --> H["检查健康状态，显示入口"]
     G --> H
 ```
+~~~~
+
+</details>
 
 ### 3.2、<span id="deploy-linux">Linux</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 [Linux 操作说明](./部署/Linux/README.md) · [部署快捷入口](./部署/Linux/部署（快捷入口）.sh)
 
+![Linux 部署流程，从 Bash 快捷入口到健康检查](./需求/项目需求与开发评审/图表/linux.svg)
+
+<details>
+<summary>查看 Mermaid 源码</summary>
+
+~~~~markdown
 ```mermaid
 flowchart TD
     A["Linux · Bash 快捷入口"] --> B["体检路径与工具，准备依赖"]
@@ -168,11 +210,20 @@ flowchart TD
     F --> H["检查健康状态，显示入口"]
     G --> H
 ```
+~~~~
+
+</details>
 
 ### 3.3、<span id="deploy-windowsos">WindowsOS</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 [WindowsOS 操作说明](./部署/WindowsOS/README.md) · [部署快捷入口](./部署/WindowsOS/部署（快捷入口）.cmd)
 
+![WindowsOS 部署流程，从 PowerShell 快捷入口到健康检查](./需求/项目需求与开发评审/图表/windows.svg)
+
+<details>
+<summary>查看 Mermaid 源码</summary>
+
+~~~~markdown
 ```mermaid
 flowchart TD
     A["WindowsOS · PowerShell 快捷入口"] --> B["体检路径与工具，准备依赖"]
@@ -185,11 +236,20 @@ flowchart TD
     F --> H["检查健康状态，显示入口"]
     G --> H
 ```
+~~~~
+
+</details>
 
 ### 3.4、<span id="deploy-actions">GitHub Actions</span> <a href="#前言" style="font-size:17px; color:green;"><b>🔼</b></a> <a href="#🔚" style="font-size:17px; color:green;"><b>🔽</b></a>
 
 [配置密钥与恢复步骤](./部署/README.md#actions) · [打开 Deploy Cloudflare](https://github.com/JobsKits/JobsEmailVerification/actions/workflows/Deploy.yml) · [工作流源码](./.github/workflows/Deploy.yml)
 
+![GitHub Actions 验收同一提交、发布两套 API 和官网](./需求/项目需求与开发评审/图表/actions.svg)
+
+<details>
+<summary>查看 Mermaid 源码</summary>
+
+~~~~markdown
 ```mermaid
 flowchart TD
     A["main 推送"] --> B{"同一提交通过 CI？"}
@@ -204,6 +264,9 @@ flowchart TD
     I -->|是| J["发布 GitHub Pages"]
     I -->|否| C
 ```
+~~~~
+
+</details>
 
 首次配置时，发件账号为专用脚本授予发信权限。脚本只调用 MailApp，不读取收件箱。日常推送执行签名检查，不自动寄出测试邮件。修改 Google 脚本源码后，需单独更新[脚本部署版本](./部署/GoogleAppsScript/README.md)。生产与测试分别使用 `JEV_AUTO_DEPLOY` 和 `JEV_SANDBOX_AUTO_DEPLOY`，值为 `true` 时启用。
 
@@ -211,7 +274,7 @@ flowchart TD
 
 访问 [总控后台](https://jobs-email-verification.295060456.workers.dev/admin)，自托管用 `PUBLIC_ORIGIN` 加 `/admin`。账号为 `admin`，初始密码取自私有配置的 `ADMIN_PASSWORD`。
 
-**忘记密码**　点击「忘记密码」，输入[预先绑定的管理员邮箱](./部署/README.md#recovery)，在同一页面填写六位找回码并两次输入新密码。找回码五分钟有效，最多尝试五次。重置后所有管理会话失效，请用新密码重新登录。配置文件保留的初始密码随即失效，后续推送不会把密码改回去。
+**忘记密码**　点击「忘记密码」，根据脱敏提示输入[预先绑定的管理员邮箱](./部署/README.md#recovery)，在同一页面填写六位找回码并两次输入新密码。找回码五分钟有效，最多尝试五次。新密码需 16～128 个字符。两个密码框末尾可分别清除输入或切换明文显示。重置后所有管理会话失效，请用新密码重新登录。配置文件保留的初始密码随即失效，后续推送不会把密码改回去。
 
 **通道管理**　先核对通道状态，再选择首选和备用，设置上限并保存。两名管理员同时编辑时，旧版本保存会被拒绝，刷新后核对改动。首次增加密钥需通过私有配置发布。切换已配置的通道无需重启。
 

@@ -49,10 +49,10 @@
       <button id="forgotPassword" type="button" class="text-action" data-text="forgotPassword"></button>
       <div id="recovery" hidden>
         <form id="forgot" method="post" autocomplete="off" novalidate>
-          <label><span data-text="recoveryEmail"></span>
-            <input id="recoveryEmail" name="email" type="email" inputmode="email" required maxlength="254"
-              spellcheck="false" autocapitalize="none" aria-describedby="recoveryError">
-          </label>
+          <label for="recoveryEmail" data-text="recoveryEmail"></label>
+          <p id="recoveryHint" class="sub" role="status" dir="ltr"></p>
+          <input id="recoveryEmail" name="email" type="email" inputmode="email" required maxlength="254"
+            spellcheck="false" autocapitalize="none" aria-describedby="recoveryHint recoveryError">
           <button id="sendCode" class="primary" data-text="sendCode"></button>
         </form>
         <form id="resetPassword" method="post" autocomplete="off" novalidate hidden>
@@ -63,15 +63,33 @@
               autocomplete="one-time-code" spellcheck="false" aria-describedby="codeHint recoveryError">
             <button id="resendCode" type="button" data-text="resendCode"></button>
           </div>
-          <label><span data-text="newPassword"></span>
+          <template id="passwordActions">
+            <button type="button" class="clear-password">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>
+              </svg>
+            </button>
+            <button type="button" class="toggle-password" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path class="eye-closed" d="M2 9q10 12 20 0M6 13l-2 3m8-1v4m6-6 2 3"/>
+                <g class="eye-open">
+                  <path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                </g>
+              </svg>
+            </button>
+          </template>
+          <label for="newPassword" data-text="newPassword"></label>
+          <div class="password-field">
             <input id="newPassword" name="password" type="password" required autocomplete="new-password"
-              aria-describedby="passwordRules recoveryError">
-          </label>
+              spellcheck="false" autocapitalize="none" autocorrect="off" aria-describedby="passwordLength passwordRules recoveryError">
+          </div>
+          <p id="passwordLength" class="sub" role="status"></p>
           <p id="passwordRules" class="sub" data-text="passwordRules"></p>
-          <label><span data-text="confirmPassword"></span>
+          <label for="confirmPassword" data-text="confirmPassword"></label>
+          <div class="password-field">
             <input id="confirmPassword" name="confirmPassword" type="password" required
-              autocomplete="new-password" aria-describedby="recoveryError">
-          </label>
+              autocomplete="new-password" spellcheck="false" autocapitalize="none" autocorrect="off" aria-describedby="recoveryError">
+          </div>
           <button id="submitPassword" class="primary" data-text="resetPassword"></button>
         </form>
         <p id="recoveryError" class="bad" role="alert"></p>

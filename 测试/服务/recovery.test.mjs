@@ -33,6 +33,34 @@ async function issue(f) {
   return {requestId,code:sent.code}
 }
 
+test('T15 未登录只返回等长掩码，短地址也隐藏，不发信也不接受候选邮箱',async t=>{
+  const f = fixture(t)
+  const read = () => api(f,'recovery-hint')
+  for (const [name, masked] of [
+    ['a','*'], ['ab','a*'], ['abc','ab*'], ['abcd','abc*'],
+    ['owner','own**'], ['kit12345678','kit********'], ['n'.repeat(64),'nnn'+'*'.repeat(61)]
+  ]) {
+    f.env.ADMIN_RECOVERY_EMAIL = name+'@example.com'
+    const result = await read()
+    assert.equal(result.status,200)
+    assert.deepEqual(result.data,{hint:masked+'@example.com'})
+    assert.equal(result.data.hint.length,f.env.ADMIN_RECOVERY_EMAIL.length)
+    assert.equal(result.headers.get('cache-control'),'no-store')
+    assert.equal(result.headers.has('access-control-allow-origin'),false)
+    assert.equal(result.headers.has('set-cookie'),false)
+  }
+  f.env.ADMIN_RECOVERY_EMAIL = address
+  assert.equal((await api(f,'recovery-hint?email=other@example.com')).data.hint,'own**@example.com')
+  assert.equal((await api(f,'recovery-hint',null,{origin:'https://untrusted.example'})).status,403)
+  assert.equal((await api(f,'recovery-hint',{email:address})).status,405)
+  for (const value of [undefined,'','***@example.com']) {
+    f.env.ADMIN_RECOVERY_EMAIL = value
+    assert.deepEqual((await read()).data,{hint:null})
+  }
+  assert.equal(f.calls.length,0)
+  for (const table of ['sessions','events','throttles','admin_recovery']) assert.equal(count(f,table),0)
+})
+
 test('T14 仅使用预绑定邮箱，未配置拒绝找回，跨源阻断，申请结果不披露匹配状态', async t => {
   const f = fixture(t)
   assert.equal((await forgot(f)).status,503)

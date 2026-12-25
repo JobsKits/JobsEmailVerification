@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="506" viewBox="0 0 860 506" role="img" aria-labelledby="title">
+  <title id="title">Linux 部署</title>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9"><path d="M0 0 10 5 0 10Z" fill="#547273"/></marker></defs>
+  <rect x="1" y="1" width="858" height="504" rx="15" fill="#f7faf9" stroke="#d4e2e0"/>
+  <g fill="none" stroke="#547273" stroke-width="1.8" marker-end="url(#arrow)">
+    <path id="edge-A-B" d="M344 54 H409"/>
+    <path id="edge-B-C" d="M593 78 V126"/>
+    <path id="edge-C-D" d="M593 174 V216"/>
+    <path id="edge-D-E" d="M389 250 H311"/>
+    <path id="edge-E-C" d="M180 226 V160 Q180 150 190 150 H409"/>
+    <path id="edge-D-F" d="M478 284 V299 Q478 309 468 309 H227 Q217 309 217 319 V332"/>
+    <path id="edge-D-G" d="M642 284 V332"/>
+    <path id="edge-F-H" d="M217 400 V450 Q217 459 226 459 H279"/>
+    <path id="edge-G-H" d="M642 400 V450 Q642 459 633 459 H581"/>
+  </g>
+  <g font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" text-anchor="middle">
+  <g id="node-A"><rect x="24" y="30" width="320" height="48" rx="11" fill="#193a3a" stroke="#193a3a" stroke-width="1.4"/><text x="184" y="60" font-size="17" fill="#ffffff" font-weight="600">Linux · Bash 快捷入口</text></g>
+  <g id="node-B"><rect x="409" y="30" width="368" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="593" y="60" font-size="17" fill="#213636" font-weight="600">体检路径与工具，准备依赖</text></g>
+  <g id="node-C"><rect x="409" y="126" width="368" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="593" y="156" font-size="17" fill="#213636" font-weight="600">复用已有配置，逐项询问缺失内容</text></g>
+  <g id="node-D"><path d="M407 216 h372 l18 34 -18 34 h-372 l-18 -34Z" fill="#fff0e8" stroke="#f5936b" stroke-width="1.4"/><text x="593" y="244" font-size="17" fill="#993813" font-weight="600">证书、端口或云端配置</text><text x="593" y="267" font-size="16" fill="#993813" font-weight="500">及发信检查通过？</text></g>
+  <g id="node-E"><rect x="49" y="226" width="262" height="48" rx="11" fill="#fff3f0" stroke="#e2978a" stroke-width="1.4"/><text x="180" y="256" font-size="17" fill="#922f27" font-weight="600">说明原因，重试或取消</text></g>
+  <g id="node-F"><rect x="37" y="332" width="360" height="68" rx="11" fill="#e1f6ef" stroke="#57b89f" stroke-width="1.4"/><text x="217" y="360" font-size="17" fill="#115747" font-weight="600">确认目标，快照与迁移 SQLite</text><text x="217" y="383" font-size="16" fill="#115747" font-weight="500">启动 HTTPS</text></g>
+  <g id="node-G"><rect x="462" y="332" width="360" height="68" rx="11" fill="#e9f1ff" stroke="#88aee9" stroke-width="1.4"/><text x="642" y="360" font-size="17" fill="#1d487b" font-weight="600">核对归属，备份与迁移 D1</text><text x="642" y="383" font-size="16" fill="#1d487b" font-weight="500">发布 Worker</text></g>
+  <g id="node-H"><rect x="279" y="435" width="302" height="48" rx="11" fill="#193a3a" stroke="#193a3a" stroke-width="1.4"/><text x="430" y="465" font-size="17" fill="#ffffff" font-weight="600">检查健康状态，显示入口</text></g>
+    <text x="350" y="238" font-size="15" fill="#405e60" font-weight="500">否</text>
+    <text x="299" y="138" font-size="15" fill="#405e60" font-weight="500">重试</text>
+    <text x="321" y="299" font-size="15" fill="#405e60" font-weight="500">默认自托管</text>
+    <text x="700" y="314" font-size="15" fill="#405e60" font-weight="500">指定 cloud</text>
+  </g>
+</svg>

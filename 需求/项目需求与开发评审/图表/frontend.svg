@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="444" viewBox="0 0 860 444" role="img" aria-labelledby="title">
+  <title id="title">浏览器与账户边界</title>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9"><path d="M0 0 10 5 0 10Z" fill="#547273"/></marker></defs>
+  <rect x="1" y="1" width="858" height="442" rx="15" fill="#f7faf9" stroke="#d4e2e0"/>
+  <g fill="none" stroke="#547273" stroke-width="1.8" marker-end="url(#arrow)">
+    <path id="edge-M-A" d="M158 94 H202"/>
+    <path id="edge-A-C" d="M366 82 H389 Q398 82 398 73 V62 Q398 53 407 53 H590"/>
+    <path id="edge-A-L" d="M366 106 H389 Q398 106 398 115 V126 Q398 135 407 135 H590"/>
+    <path id="edge-U-Web" d="M88 291 V258 Q88 249 97 249 H183"/>
+    <path id="edge-U-K" d="M88 339 V373 Q88 382 97 382 H183"/>
+    <path id="edge-Web-S" d="M363 249 H418"/>
+    <path id="edge-S-V" d="M610 249 H645"/>
+    <path id="edge-V-X" d="M734 273 V358"/>
+    <path id="edge-K-T" d="M363 382 H477"/>
+    <path id="edge-T-X" d="M591 382 H645"/>
+  </g>
+  <g font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" text-anchor="middle">
+  <g id="node-M"><rect x="30" y="70" width="128" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="94" y="100" font-size="17" fill="#213636" font-weight="600">运营人员</text></g>
+  <g id="node-A"><rect x="202" y="70" width="164" height="48" rx="11" fill="#193a3a" stroke="#193a3a" stroke-width="1.4"/><text x="284" y="100" font-size="17" fill="#ffffff" font-weight="600">/admin 管理页</text></g>
+  <g id="node-C"><rect x="590" y="29" width="224" height="48" rx="11" fill="#e1f6ef" stroke="#57b89f" stroke-width="1.4"/><text x="702" y="59" font-size="17" fill="#115747" font-weight="600">管理 API</text></g>
+  <g id="node-L"><rect x="590" y="111" width="224" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="702" y="141" font-size="17" fill="#213636" font-weight="600">本地偏好 · 语言和主题</text></g>
+  <g id="node-U"><rect x="33" y="291" width="110" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="88" y="321" font-size="17" fill="#213636" font-weight="600">用户</text></g>
+  <g id="node-Web"><rect x="183" y="225" width="180" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="273" y="255" font-size="17" fill="#213636" font-weight="600">原业务 App 或网页</text></g>
+  <g id="node-K"><rect x="183" y="358" width="180" height="48" rx="11" fill="#ffffff" stroke="#b9c9ca" stroke-width="1.4"/><text x="273" y="388" font-size="17" fill="#213636" font-weight="600">/verify 主动确认</text></g>
+  <g id="node-S"><rect x="418" y="215" width="192" height="68" rx="11" fill="#193a3a" stroke="#193a3a" stroke-width="1.4"/><text x="514" y="243" font-size="17" fill="#ffffff" font-weight="600">原业务服务端</text><text x="514" y="266" font-size="16" fill="#ffffff" font-weight="500">绑定操作会话</text></g>
+  <g id="node-T"><rect x="477" y="358" width="114" height="48" rx="11" fill="#e1f6ef" stroke="#57b89f" stroke-width="1.4"/><text x="534" y="388" font-size="17" fill="#115747" font-weight="600">确认接口</text></g>
+  <g id="node-V"><rect x="645" y="225" width="178" height="48" rx="11" fill="#e1f6ef" stroke="#57b89f" stroke-width="1.4"/><text x="734" y="255" font-size="17" fill="#115747" font-weight="600">v1 业务接口</text></g>
+  <g id="node-X"><rect x="645" y="358" width="178" height="48" rx="11" fill="#e9f1ff" stroke="#88aee9" stroke-width="1.4"/><text x="734" y="388" font-size="17" fill="#1d487b" font-weight="600">同一条验证记录</text></g>
+    <path d="M32 190 H828" stroke="#c2d1d0" stroke-dasharray="5 5" fill="none"/>
+    <text x="493" y="39" font-size="15" fill="#405e60" font-weight="500">受保护的会话 Cookie</text>
+    <text x="420" y="369" font-size="15" fill="#405e60" font-weight="500">一次性令牌</text>
+  </g>
+</svg>

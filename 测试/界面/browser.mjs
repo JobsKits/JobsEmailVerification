@@ -304,8 +304,22 @@ async function assertNoSecrets(...extra) {
 }
 
 async function checkRecovery() {
-  const owner = 'owner@example.com';
+  const owner = 'own' + crypto.randomUUID().slice(0, 2) + '@example.com';
+  const masked = 'own**@example.com';
   const password = crypto.randomUUID();
+  const hintURL = origin + '/admin/api/recovery-hint';
+  const hint = at('#recoveryHint');
+  const mailbox = at('#recoveryEmail');
+  const first = at('#newPassword');
+  const second = at('#confirmPassword');
+  const show = at('.toggle-password[aria-controls=newPassword]');
+  const repeat = at('.toggle-password[aria-controls=confirmPassword]');
+  let hintRequests = 0;
+  let resetAttempts = 0;
+  page.on('request', request => {
+    if (request.url() === hintURL) hintRequests++;
+    if (request.url() === origin + '/admin/api/reset-password') resetAttempts++;
+  });
   async function submit(button, action, status) {
     const [response] = await Promise.all([
       page.waitForResponse(origin + '/admin/api/' + action), at(button).click()
@@ -314,18 +328,39 @@ async function checkRecovery() {
     assert.equal(response.status(), status, action);
     return response.json();
   }
-  async function openForm() {
-    await at('#forgotPassword').click();
+  async function openForm(expected = masked, status = 200) {
+    const [response] = await Promise.all([page.waitForResponse(hintURL), at('#forgotPassword').click()]);
+    assert.equal(response.request().method(), 'GET');
+    assert.equal(response.status(), status);
+    await response.finished();
     await at('#forgot').waitFor();
-    assert.equal(await at('#recoveryEmail').inputValue(), '');
+    if (expected) {
+      await hint.waitFor();
+      assert.equal(await hint.textContent(), expected);
+      const label = await at('label[for=recoveryEmail]').boundingBox();
+      const box = await hint.boundingBox();
+      assert.ok(label.y + label.height <= box.y && box.y + box.height <= (await mailbox.boundingBox()).y);
+    } else {
+      assert.equal(await hint.textContent(), '');
+      assert.ok(await hint.isHidden());
+    }
+    assert.equal(await mailbox.inputValue(), '');
+    assert.ok(await mailbox.evaluate(input => document.activeElement === input));
+    await assertNoSecrets(owner);
+  }
+  async function checkMasked() {
+    for (const field of [first, second]) assert.equal(await field.getAttribute('type'), 'password');
+    for (const button of [show, repeat]) assert.equal(await button.getAttribute('aria-pressed'), 'false');
   }
   async function send(address) {
     await at('#recoveryEmail').fill(address);
     const reply = await submit('#sendCode', 'forgot', 202);
     assert.deepEqual(Object.keys(reply), ['requestId']);
     await at('#resetPassword').waitFor();
+    assert.equal(await hint.textContent(), '');
     assert.ok(await at('#resendCode').isDisabled());
-    await assertNoSecrets(owner, address, reply.requestId);
+    await assertNoSecrets(owner, address, reply.requestId, masked);
+    await checkMasked();
   }
   async function enter(code, confirmation = password) {
     await at('#recoveryCode').fill(code);
@@ -335,7 +370,9 @@ async function checkRecovery() {
 
   await page.setViewportSize({ width:320, height:710 });
   await page.goto(origin + '/admin');
-  await openForm();
+  await at('#login').waitFor();
+  assert.equal(hintRequests, 0);
+  await openForm(null);
   await checkWidth();
   await at('#recoveryEmail').fill(owner);
   await submit('#sendCode', 'forgot', 503);
@@ -345,38 +382,146 @@ async function checkRecovery() {
   await at('#login').waitFor();
   assert.equal(recoveries.length, 0);
 
+  // 异常或未脱敏的响应都不能阻止手填，也不能写入页面。
+  for (const status of [503, 200]) {
+    await page.route(hintURL, route => route.fulfill({status, json:{hint:owner}}), {times:1});
+    await openForm(null, status);
+    await mailbox.fill('manual@example.com');
+    assert.equal(await mailbox.inputValue(), 'manual@example.com');
+    assert.equal(await hint.textContent(), '');
+    await at('#backToLogin').click();
+  }
+
+  const domain = 'x'.repeat(60) + '.example.com';
+  env.ADMIN_RECOVERY_EMAIL = 'abc' + 'd'.repeat(61) + '@' + domain;
+  await openForm('abc' + '*'.repeat(61) + '@' + domain);
+  await checkWidth();
+  await at('#backToLogin').click();
+  assert.equal(await hint.textContent(), '');
+
+  // 离开再进入后，前一次请求的迟到响应不应覆盖当前提示或手填内容。
+  const delayed = Promise.withResolvers();
+  await page.route(hintURL, route => delayed.resolve(route), {times:1});
+  await at('#forgotPassword').click();
+  const oldRequest = await delayed.promise;
+  await at('#backToLogin').click();
+  env.ADMIN_RECOVERY_EMAIL = 'a@example.com';
+  await openForm('*@example.com');
+  await mailbox.fill('manual@example.com');
+  await oldRequest.fulfill({json:{hint:'old***@example.com'}});
+  await inLanguage('en');
+  await inLanguage('zh-Hans');
+  assert.equal(await hint.textContent(), '*@example.com');
+  assert.equal(await mailbox.inputValue(), 'manual@example.com');
+  await at('#backToLogin').click();
+
   // 未绑定的地址看到相同的下一步，只有预设地址收到模拟邮件。
   env.ADMIN_RECOVERY_EMAIL = owner;
   await openForm();
   await send('unknown@example.com');
   assert.equal(recoveries.length, 0);
+  await enter('000000');
+  await repeat.click();
   await page.clock.fastForward(301000);
   await at('#submitPassword:disabled').waitFor();
   await at('#recoveryError:not(:empty)').waitFor();
+  await checkMasked();
+  assert.equal(await second.inputValue(), '');
+  await at('#backToLogin').click();
+  await openForm();
+  await send('unknown@example.com');
+  for (let n = 0; n < 5; n++) {
+    await enter('000000');
+    await show.click();
+    await submit('#submitPassword', 'reset-password', 401);
+    await page.waitForFunction(() => !document.getElementById('recoveryCode').value);
+  }
+  await at('#submitPassword:disabled').waitFor();
+  await checkMasked();
+  assert.equal(await first.inputValue(), '');
+  await page.clock.fastForward(61000);
   await at('#backToLogin').click();
   await openForm();
   await send(owner);
   assert.equal(recoveries.length, 1);
+
+  const attempts = resetAttempts;
+  await enter(recoveries[0].code);
+  assert.equal(await at('#login .toggle-password, #login .clear-password').count(), 0);
+  assert.equal(await at('#resetPassword .password-field button[type=button]').count(), 4);
+  assert.ok(await at('.password-field').evaluateAll(fields => fields.every(field => {
+    const [input, clear, eye] = [...field.children].map(node => node.getBoundingClientRect());
+    return clear.x > input.x && clear.right <= eye.x && eye.right <= input.right &&
+      clear.width >= 44 && eye.width >= 44 && eye.y >= input.y && eye.bottom <= input.bottom;
+  })));
+  await show.press('Space');
+  assert.equal(await first.getAttribute('type'), 'text');
+  assert.equal(await second.getAttribute('type'), 'password');
+  assert.ok(await show.locator('.eye-open').isVisible());
+  assert.ok(await repeat.locator('.eye-closed').isVisible());
+  await repeat.click();
+  await show.press('Enter');
+  assert.equal(await first.getAttribute('type'), 'password');
+  assert.equal(await second.getAttribute('type'), 'text');
+  assert.ok(await first.inputValue() === password && await second.inputValue() === password);
+  await at('.clear-password[aria-controls=confirmPassword]').press('Space');
+  await checkMasked();
+  assert.equal(await second.inputValue(), '');
+  assert.ok(await second.evaluate(input => document.activeElement === input));
+  assert.ok(await first.inputValue() === password);
+  await second.fill(password);
+  await show.click();
+  await at('.clear-password[aria-controls=newPassword]').click();
+  await checkMasked();
+  assert.equal(await first.inputValue(), '');
+  assert.ok(await first.evaluate(input => document.activeElement === input));
+  assert.ok(await second.inputValue() === password);
+  await first.fill(password.slice(0, 15));
+  await show.click();
+  await page.emulateMedia({ colorScheme:'dark' });
+  await page.waitForFunction(() => document.documentElement.dataset.scheme === 'dark');
   for (const lang of ['zh-Hant', 'bo', 'ja', 'fr', 'es', 'de', 'ru', 'ko', 'en', 'zh-Hans']) {
     await inLanguage(lang);
     await checkWidth();
     assert.ok(await at('#resetPassword [data-text]').evaluateAll(nodes =>
       nodes.every(node => node.textContent && node.textContent !== node.dataset.text)), lang);
+    assert.ok(await at('.password-field button').evaluateAll(buttons => buttons.every(button => {
+      const { t } = window.JobsUI;
+      const key = button.classList.contains('clear-password') ? 'clearField' :
+        button.getAttribute('aria-pressed') === 'true' ? 'hideField' : 'showField';
+      return t(key) !== key && button.getAttribute('aria-label') === t(key) + ' · ' + t(button.getAttribute('aria-controls'));
+    })), lang);
+    assert.equal(await first.getAttribute('type'), 'text');
+    assert.ok(await first.inputValue() === password.slice(0, 15));
+    assert.equal(await at('#passwordLength').textContent(),
+      await page.evaluate(() => window.JobsUI.t('passwordShort').replace('{n}', (1).toLocaleString(document.documentElement.lang))));
   }
+  await page.emulateMedia({ colorScheme:'light' });
+  await page.waitForFunction(() => document.documentElement.dataset.scheme === 'light');
+  assert.match(await at('#passwordLength').textContent(), /还差 1 个/);
+  assert.equal(resetAttempts, attempts);
 
   // 浏览器与 Worker 使用同一段模拟冷却时间，不等待真实的一分钟。
   await page.clock.fastForward(61000);
   options.now = Math.floor(Date.now() / 1000) + 61;
   const reply = await submit('#resendCode', 'forgot', 202);
+  await checkMasked();
   assert.equal(recoveries.length, 2);
   assert.ok(recoveries.every(mail => mail.to === owner && mail.link === null));
   const { code, id } = recoveries[1];
   assert.equal(reply.requestId, id);
   assert.ok(/^\d{6}$/.test(code));
   await at('#recoveryCode').fill(code);
-  await at('#newPassword').fill('short');
+  await first.fill(password.slice(0, 5));
+  assert.match(await at('#passwordLength').textContent(), /还差 11 个/);
   await at('#submitPassword').click();
   assert.equal(await at('#newPassword').getAttribute('aria-invalid'), 'true');
+  assert.match(await at('#recoveryError').textContent(), /至少需要 16 个字符，还差 11 个/);
+  assert.ok(await first.evaluate(input => document.activeElement === input));
+  await first.fill(password.slice(0, 16));
+  assert.equal(await at('#passwordLength').textContent(), '');
+  assert.equal(await at('#recoveryError').textContent(), '');
+  assert.equal(resetAttempts, attempts);
   await enter(code, crypto.randomUUID());
   await at('#submitPassword').click();
   assert.equal(await at('#confirmPassword').getAttribute('aria-invalid'), 'true');
@@ -384,8 +529,10 @@ async function checkRecovery() {
   await submit('#submitPassword', 'reset-password', 401);
   await at('#recoveryCode[aria-invalid=true]').waitFor();
   await enter(code);
+  await repeat.click();
   await submit('#submitPassword', 'reset-password', 200);
   await at('#login').waitFor();
+  await checkMasked();
   await at('#resetSuccess:not(:empty)').waitFor();
   assert.ok(await at('#console').isHidden());
   for (const field of ['#recoveryEmail', '#recoveryCode', '#newPassword', '#confirmPassword', '#login [name=password]']) {
